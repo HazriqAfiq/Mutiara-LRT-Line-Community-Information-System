@@ -4,7 +4,7 @@
  *
  * Detailed complaint status and administrator response tracking page.
  * Features:
- *   - Strict access control: verifies that feedback belongs to the logged-in user
+ *   - Shows "Access Restricted" when the API refuses feedback of another user
  *   - Reference number, category, location, full description, and image attachment preview
  *   - Multi-stage visual timeline (Pending -> In Progress -> Resolved)
  *   - "Responses & Updates" section showing official responses
@@ -30,7 +30,6 @@ import {
   Store,
   Home,
 } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
 import { getFeedback } from '../../services/feedbackService';
 import { formatDate } from '../../utils/dateUtils';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -39,7 +38,6 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 
 export default function FeedbackDetailsPage() {
   const { id } = useParams();
-  const { user } = useAuth();
   const location = useLocation();
 
   // If redirected from successful submission
@@ -66,21 +64,14 @@ export default function FeedbackDetailsPage() {
 
       try {
         const res = await getFeedback(id);
-        const data = res.data;
-
-        // Access Control check: user may only inspect their own feedback
-        if (user && data.user_id !== user.id && user.role !== 'admin') {
-          if (isMounted) {
-            setAccessDenied(true);
-          }
-          return;
-        }
-
         if (isMounted) {
-          setFeedback(data);
+          setFeedback(res.data);
         }
       } catch (err) {
-        if (isMounted) {
+        // The API refuses feedback that belongs to another user
+        if (isMounted && err.response?.status === 403) {
+          setAccessDenied(true);
+        } else if (isMounted) {
           console.error('Error loading feedback:', err);
           setError(
             err.response?.status === 404
@@ -100,7 +91,7 @@ export default function FeedbackDetailsPage() {
     return () => {
       isMounted = false;
     };
-  }, [id, user]);
+  }, [id]);
 
   return (
     <div className="min-h-screen pt-28 sm:pt-32 pb-16" style={{ backgroundColor: 'var(--color-bg)' }}>

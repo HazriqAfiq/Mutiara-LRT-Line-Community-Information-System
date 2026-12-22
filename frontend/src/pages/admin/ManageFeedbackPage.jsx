@@ -7,7 +7,7 @@
  *   - Stat counters (Total, Pending, In Progress, Resolved)
  *   - Search by Ref No, title, complainant name, or location
  *   - Filter by Category & Status
- *   - User account mapping for complainant names
+ *   - Complainant name and email
  *   - Quick action link to review ticket and post official responses
  */
 import { useState, useEffect } from 'react';
@@ -28,7 +28,6 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { getAllFeedback } from '../../services/feedbackService';
-import { getUsers } from '../../services/userService';
 import { formatDate } from '../../utils/dateUtils';
 import SearchBar from '../../components/common/SearchBar';
 import FilterSelect from '../../components/common/FilterSelect';
@@ -55,7 +54,6 @@ const STATUS_OPTIONS = [
 
 export default function ManageFeedbackPage() {
   const [feedbacks, setFeedbacks] = useState([]);
-  const [userMap, setUserMap]     = useState({});
   const [loading, setLoading]     = useState(true);
   const [error, setError]         = useState(null);
 
@@ -67,25 +65,15 @@ export default function ManageFeedbackPage() {
     setLoading(true);
     setError(null);
     try {
-      const [fbRes, usersRes] = await Promise.all([
-        getAllFeedback(),
-        getUsers(),
-      ]);
-
-      const map = {};
-      usersRes.data.forEach((u) => {
-        map[u.id] = u;
-      });
-      setUserMap(map);
-
+      const fbRes = await getAllFeedback();
       let list = fbRes.data;
 
       // Filter locally for fast search across title, ref no, user name, and location
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         list = list.filter((item) => {
-          const userName = map[item.user_id]?.name?.toLowerCase() || '';
-          const userEmail = map[item.user_id]?.email?.toLowerCase() || '';
+          const userName = item.user?.name?.toLowerCase() || '';
+          const userEmail = item.user?.email?.toLowerCase() || '';
           return (
             item.title.toLowerCase().includes(q) ||
             item.reference_number.toLowerCase().includes(q) ||
@@ -312,7 +300,7 @@ export default function ManageFeedbackPage() {
               </thead>
               <tbody className="divide-y divide-gray-100 text-xs">
                 {feedbacks.map((item) => {
-                  const complainant = userMap[item.user_id];
+                  const complainant = item.user;
                   return (
                     <tr
                       key={item.id}

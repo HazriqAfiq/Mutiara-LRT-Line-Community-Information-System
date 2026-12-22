@@ -9,7 +9,7 @@
  *   - Visual lifecycle timeline sync (Pending -> In Progress -> Resolved)
  *   - Immediate status transition controls
  *   - Official response composer with pre-drafted liaison quick-templates
- *   - Real-time persistence to mutiara_feedback_store & mutiara_responses_store
+ *   - Saves status changes and responses through the Laravel API
  */
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
@@ -19,7 +19,6 @@ import {
   addFeedbackResponse,
   updateFeedbackResponse,
 } from '../../services/feedbackService';
-import { getUser, getUserFeedbackCount } from '../../services/userService';
 import { formatDate } from '../../utils/dateUtils';
 import StatusBadge from '../../components/common/StatusBadge';
 import FeedbackTimeline from '../../components/common/FeedbackTimeline';
@@ -58,11 +57,8 @@ const QUICK_TEMPLATES = [
 
 export default function AdminFeedbackDetailsPage() {
   const { id } = useParams();
-  const { user: currentAdmin } = useAuth();
 
   const [feedback, setFeedback]             = useState(null);
-  const [complainant, setComplainant]       = useState(null);
-  const [userTicketCount, setUserTicketCount] = useState(0);
   const [loading, setLoading]               = useState(true);
   const [error, setError]                   = useState(null);
 
@@ -86,20 +82,6 @@ export default function AdminFeedbackDetailsPage() {
       const fbData = res.data;
       setFeedback(fbData);
       setTargetStatus(fbData.status);
-
-      // Load complainant resident profile
-      if (fbData.user_id) {
-        try {
-          const [uRes, countRes] = await Promise.all([
-            getUser(fbData.user_id),
-            getUserFeedbackCount(fbData.user_id),
-          ]);
-          setComplainant(uRes.data);
-          setUserTicketCount(countRes.count);
-        } catch (uErr) {
-          console.warn('Resident profile not found:', uErr);
-        }
-      }
     } catch (err) {
       console.error('Failed to load feedback details:', err);
       setError('Complaint ticket not found or failed to load.');
@@ -149,13 +131,8 @@ export default function AdminFeedbackDetailsPage() {
     setBannerNotice(null);
 
     try {
-      const adminIdentity = {
-        id: currentAdmin?.id || 1,
-        name: currentAdmin?.name || 'Community Liaison Officer',
-      };
-
       // 1. Post the response with actionTaken
-      await addFeedbackResponse(id, responseMsg.trim(), adminIdentity, actionTakenMsg.trim());
+      await addFeedbackResponse(id, responseMsg.trim(), actionTakenMsg.trim());
 
       // 2. If status was changed in the dropdown during reply
       if (targetStatus && targetStatus !== feedback.status) {
@@ -235,6 +212,8 @@ export default function AdminFeedbackDetailsPage() {
       </div>
     );
   }
+
+  const complainant = feedback.user;
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6">
@@ -729,7 +708,7 @@ export default function AdminFeedbackDetailsPage() {
               <div className="flex justify-between py-1">
                 <span className="text-gray-500">Total Submissions</span>
                 <span className="font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded">
-                  {userTicketCount} complaints
+                  {complainant?.feedback_count ?? 0} complaints
                 </span>
               </div>
 

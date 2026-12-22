@@ -9,7 +9,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 
-/** Demo records from frontend/src/mocks/feedback.js and responses.js. */
+/** Demo feedback and responses, copied from the Part A mock data. */
 class FeedbackSeeder extends Seeder
 {
     public function run(): void

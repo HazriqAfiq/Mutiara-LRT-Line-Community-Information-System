@@ -33,7 +33,6 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import {
-  createFeedback,
   reportBusinessDisruption,
   reportComplaint,
 } from '../../services/feedbackService';
@@ -73,6 +72,7 @@ const PENANG_LOCATION_SUGGESTIONS = [
 export default function SubmitFeedbackPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const isBusinessOwner = user?.communityType === 'Business Owner';
 
   // Mode: 'complaint' (ConstructionComplaint) or 'business' (BusinessFeedback)
   const [feedbackType, setFeedbackType] = useState('complaint');
@@ -194,8 +194,7 @@ export default function SubmitFeedbackPage() {
           disruptionType: formData.disruptionType,
           location: formData.location,
           description: formData.description,
-          attachment_url: imagePreview || null,
-          user_id: user?.id,
+          photo: imageFile,
         });
       } else {
         // Calls UML specialized method: ConstructionComplaint.reportComplaint()
@@ -204,8 +203,7 @@ export default function SubmitFeedbackPage() {
           complaintCategory: formData.complaintCategory,
           location: formData.location,
           description: formData.description,
-          attachment_url: imagePreview || null,
-          user_id: user?.id,
+          photo: imageFile,
         });
       }
 
@@ -221,6 +219,12 @@ export default function SubmitFeedbackPage() {
       });
     } catch (err) {
       console.error('Submission failed:', err);
+      const { photo, ...fieldErrors } = err.response?.data?.errors || {};
+      const serverErrors = Object.fromEntries(
+        Object.entries(fieldErrors).map(([field, messages]) => [field, messages[0]])
+      );
+      if (photo) serverErrors.image = photo[0];
+      setErrors((prev) => ({ ...prev, ...serverErrors }));
       setGeneralError(
         err.response?.data?.message || 'Failed to submit feedback. Please try again.'
       );
@@ -276,9 +280,11 @@ export default function SubmitFeedbackPage() {
                 <option value="complaint">
                   Community Complaint (Residents, Commuters & Pedestrians)
                 </option>
-                <option value="business">
-                  Commercial Business Disruption (Shopkeepers, SMEs & Logistics)
-                </option>
+                {isBusinessOwner && (
+                  <option value="business">
+                    Commercial Business Disruption (Shopkeepers, SMEs & Logistics)
+                  </option>
+                )}
               </select>
             </div>
             <p className="mt-1 text-[11px] text-gray-400">
@@ -519,7 +525,6 @@ export default function SubmitFeedbackPage() {
                           onChange={handleImageChange}
                         />
                       </label>
-                      <p className="pl-1">or drag and drop</p>
                     </div>
                     <p className="text-[11px] text-gray-400">
                       PNG, JPG, WebP up to 5 MB
@@ -539,7 +544,7 @@ export default function SubmitFeedbackPage() {
                         {imageFile?.name || 'Uploaded photo'}
                       </p>
                       <p className="text-[11px] text-gray-500">
-                        {(imageFile?.size / (1024 * 1024)).toFixed(2)} MB • Preview only (Demo)
+                        {(imageFile?.size / (1024 * 1024)).toFixed(2)} MB
                       </p>
                     </div>
                   </div>
@@ -559,6 +564,16 @@ export default function SubmitFeedbackPage() {
                 <p className="mt-1 text-xs text-red-600 font-medium">{errors.image}</p>
               )}
             </div>
+
+            {generalError && (
+              <div
+                role="alert"
+                className="p-3 rounded-md bg-red-50 border border-red-200 text-xs text-red-700 font-medium flex items-center gap-2"
+              >
+                <AlertCircle size={14} className="flex-shrink-0" />
+                <span>{generalError}</span>
+              </div>
+            )}
 
             {/* Action Buttons */}
             <div className="pt-4 border-t border-gray-100 flex items-center justify-between gap-4">
