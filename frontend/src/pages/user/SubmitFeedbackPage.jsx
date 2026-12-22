@@ -28,6 +28,7 @@ import {
   FileText,
   Info,
   Building2,
+  ChevronDown,
   Home,
   Store,
 } from 'lucide-react';
@@ -68,6 +69,20 @@ const PENANG_LOCATION_SUGGESTIONS = [
   'Bayan Lepas (Free Trade Zone)',
   'Bayan Lepas (Airport Access Link)',
 ];
+
+// Safari ignores the padding and height of its built-in dropdown style. Turning that
+// style off makes every dropdown match the text inputs in all browsers.
+const SELECT_CLASS = 'appearance-none pr-10 h-[46px] text-ellipsis cursor-pointer';
+
+function SelectArrow() {
+  return (
+    <ChevronDown
+      size={16}
+      aria-hidden="true"
+      className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500"
+    />
+  );
+}
 
 // Form fields in the order they appear on the page, with their element ids
 const FIELD_IDS = {
@@ -297,7 +312,7 @@ export default function SubmitFeedbackPage() {
                   setFeedbackType(e.target.value);
                   setErrors((prev) => ({ ...prev, complaintCategory: null, businessName: null, disruptionType: null }));
                 }}
-                className="form-select pl-10 text-xs py-2.5 focus:border-[#16A6A1] focus:ring-2 focus:ring-[#16A6A1]/20 bg-white w-full rounded-xl border-gray-300 shadow-xs"
+                className={`form-select pl-10 ${SELECT_CLASS}`}
               >
                 <option value="complaint">
                   Community Complaint (Residents, Commuters & Pedestrians)
@@ -308,6 +323,7 @@ export default function SubmitFeedbackPage() {
                   </option>
                 )}
               </select>
+              <SelectArrow />
             </div>
             <p className="mt-1 text-xs text-gray-600">
               {feedbackType === 'complaint'
@@ -405,26 +421,29 @@ export default function SubmitFeedbackPage() {
                   >
                     Disruption Type <span className="text-red-500">*</span>
                   </label>
-                  <select
-                    id="fb-disruptionType"
-                    aria-invalid={Boolean(errors.disruptionType)}
-                    aria-describedby={errors.disruptionType ? 'fb-disruptionType-error' : undefined}
-                    value={formData.disruptionType}
-                    onChange={(e) => {
-                      setFormData({ ...formData, disruptionType: e.target.value });
-                      if (errors.disruptionType) setErrors({ ...errors, disruptionType: null });
-                    }}
-                    className={`form-select bg-white ${
-                      errors.disruptionType ? 'border-red-500 ring-1 ring-red-500' : 'border-blue-200'
-                    }`}
-                  >
-                    <option value="">Select disruption type...</option>
-                    {BUSINESS_DISRUPTION_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      id="fb-disruptionType"
+                      aria-invalid={Boolean(errors.disruptionType)}
+                      aria-describedby={errors.disruptionType ? 'fb-disruptionType-error' : undefined}
+                      value={formData.disruptionType}
+                      onChange={(e) => {
+                        setFormData({ ...formData, disruptionType: e.target.value });
+                        if (errors.disruptionType) setErrors({ ...errors, disruptionType: null });
+                      }}
+                      className={`form-select ${SELECT_CLASS} ${
+                        errors.disruptionType ? 'border-red-500 ring-1 ring-red-500' : 'border-blue-200'
+                      }`}
+                    >
+                      <option value="">Select disruption type...</option>
+                      {BUSINESS_DISRUPTION_TYPES.map((type) => (
+                        <option key={type} value={type}>
+                          {type}
+                        </option>
+                      ))}
+                    </select>
+                    <SelectArrow />
+                  </div>
                   {errors.disruptionType && (
                     <p id="fb-disruptionType-error" className="mt-1 text-xs text-red-600 font-medium">{errors.disruptionType}</p>
                   )}
@@ -438,26 +457,29 @@ export default function SubmitFeedbackPage() {
                 >
                   Complaint Category <span className="text-red-500">*</span>
                 </label>
-                <select
-                  id="fb-complaintCategory"
-                  aria-invalid={Boolean(errors.complaintCategory)}
-                  aria-describedby={errors.complaintCategory ? 'fb-complaintCategory-error' : undefined}
-                  value={formData.complaintCategory}
-                  onChange={(e) => {
-                    setFormData({ ...formData, complaintCategory: e.target.value });
-                    if (errors.complaintCategory) setErrors({ ...errors, complaintCategory: null });
-                  }}
-                  className={`form-select ${
-                    errors.complaintCategory ? 'border-red-500 ring-1 ring-red-500' : ''
-                  }`}
-                >
-                  <option value="">Select a category...</option>
-                  {COMPLAINT_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    id="fb-complaintCategory"
+                    aria-invalid={Boolean(errors.complaintCategory)}
+                    aria-describedby={errors.complaintCategory ? 'fb-complaintCategory-error' : undefined}
+                    value={formData.complaintCategory}
+                    onChange={(e) => {
+                      setFormData({ ...formData, complaintCategory: e.target.value });
+                      if (errors.complaintCategory) setErrors({ ...errors, complaintCategory: null });
+                    }}
+                    className={`form-select ${SELECT_CLASS} ${
+                      errors.complaintCategory ? 'border-red-500 ring-1 ring-red-500' : ''
+                    }`}
+                  >
+                    <option value="">Select a category...</option>
+                    {COMPLAINT_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                  <SelectArrow />
+                </div>
                 {errors.complaintCategory && (
                   <p id="fb-complaintCategory-error" className="mt-1 text-xs text-red-600 font-medium">{errors.complaintCategory}</p>
                 )}
