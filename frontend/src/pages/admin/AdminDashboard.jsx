@@ -53,7 +53,6 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { getAdminDashboardStats } from '../../services/dashboardService';
-import { getUsers } from '../../services/userService';
 import { formatDate } from '../../utils/dateUtils';
 import DashboardStatCard from '../../components/common/DashboardStatCard';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -67,7 +66,6 @@ const PIE_COLORS = {
 
 export default function AdminDashboard() {
   const [stats, setStats]     = useState(null);
-  const [usersMap, setUsersMap] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState(null);
 
@@ -98,20 +96,12 @@ export default function AdminDashboard() {
       setLoading(true);
       setError(null);
       try {
-        const [statsRes, usersRes] = await Promise.all([
-          getAdminDashboardStats(),
-          getUsers(),
-        ]);
+        const statsRes = await getAdminDashboardStats();
 
         if (isMounted) {
           setStats(statsRes.data);
 
           // Build a quick ID-to-Name map for "Submitted By" lookups
-          const map = {};
-          usersRes.data.forEach((u) => {
-            map[u.id] = u.name;
-          });
-          setUsersMap(map);
         }
       } catch (err) {
         if (isMounted) {
@@ -456,7 +446,7 @@ export default function AdminDashboard() {
                         {item.category}
                       </td>
                       <td className="px-5 py-3.5 text-gray-700">
-                        {usersMap[item.user_id] || `User #${item.user_id}`}
+                        {item.user?.name || 'Community User'}
                       </td>
                       <td className="px-5 py-3.5 text-gray-500 whitespace-nowrap">
                         {formatDate(item.created_at)}

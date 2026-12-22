@@ -150,4 +150,38 @@ class AuthTest extends TestCase
         $this->withFreshToken($current)->getJson('/api/user')->assertUnauthorized();
         $this->withFreshToken($other)->getJson('/api/user')->assertOk();
     }
+
+    public function test_user_can_update_own_name_and_phone_only(): void
+    {
+        $user = User::factory()->create(['email' => 'old@example.com', 'community_type' => 'Resident']);
+        $other = User::factory()->create(['name' => 'Other User']);
+        $token = $user->createToken('web')->plainTextToken;
+
+        $this->withFreshToken($token)->putJson('/api/user', [
+            'name' => 'New Name',
+            'phone' => '019-8765432',
+            'email' => 'new@example.com',
+            'role' => 'admin',
+            'is_active' => false,
+            'community_type' => 'Business Owner',
+            'id' => $other->id,
+        ])->assertOk()->assertJsonPath('data.name', 'New Name')->assertJsonPath('data.phone', '019-8765432');
+
+        $user->refresh();
+        $this->assertSame('New Name', $user->name);
+        $this->assertSame('old@example.com', $user->email);
+        $this->assertSame('user', $user->role);
+        $this->assertTrue($user->is_active);
+        $this->assertSame('Resident', $user->community_type);
+        $this->assertSame('Other User', $other->refresh()->name);
+    }
+
+    public function test_profile_update_is_validated_and_needs_login(): void
+    {
+        $this->putJson('/api/user', ['name' => 'New Name', 'phone' => '019-8765432'])->assertUnauthorized();
+
+        $token = User::factory()->create()->createToken('web')->plainTextToken;
+        $this->withFreshToken($token)->putJson('/api/user', ['name' => 'A', 'phone' => 'abc'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['name', 'phone']);
+    }
 }

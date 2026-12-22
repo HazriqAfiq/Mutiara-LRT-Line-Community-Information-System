@@ -7,6 +7,7 @@
  *   POST /api/register  returns { data: user }
  *   POST /api/logout
  *   GET  /api/user      returns { data: user }
+ *   PUT  /api/user      returns { data: user }
  *
  * The Sanctum token is kept in localStorage as 'auth_token' and api.js sends it
  * with every request. The user object is cached beside it because other services
@@ -95,14 +96,13 @@ export async function fetchCurrentUser() {
 }
 
 /**
- * The API has no profile update endpoint yet. This fails with a clear message
- * so the profile page does not report changes that were never saved.
+ * Update the signed-in user's own name and phone number.
+ *
+ * @param {{ name: string, phone: string }} profile
+ * @returns {Promise<{ data: object }>}
  */
-export async function updateProfile() {
-  throw {
-    response: {
-      data: { message: 'Profile editing is not available yet.' },
-      status: 501,
-    },
-  };
+export async function updateProfile({ name, phone }) {
+  const { data } = await api.put('/user', { name: name.trim(), phone: phone.trim() });
+  localStorage.setItem(SESSION_KEY, JSON.stringify(data.data));
+  return { data: data.data };
 }

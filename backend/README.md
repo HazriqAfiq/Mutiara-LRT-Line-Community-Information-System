@@ -59,6 +59,7 @@ need `businessName` and `disruptionType`.
 | POST | `/api/login` | Public. Returns `token` and `data` (the user) |
 | POST | `/api/logout` | Signed in. Deletes the current token |
 | GET | `/api/user` | Signed in |
+| PUT | `/api/user` | Signed in. Changes own name and phone only |
 
 `auth:sanctum` also rejects suspended users (`is_active = false`), so new protected
 routes only need that middleware.

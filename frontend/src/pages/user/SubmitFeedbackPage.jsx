@@ -14,7 +14,7 @@
  *   - On success: navigates to /my-feedback/:id with success notification
  */
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Navigate, useNavigate, Link } from 'react-router-dom';
 import {
   Send,
   UploadCloud,
@@ -269,6 +269,9 @@ export default function SubmitFeedbackPage() {
       setSubmitting(false);
     }
   };
+
+  // Admins manage feedback and cannot submit it
+  if (user?.role === 'admin') return <Navigate to="/admin/feedback" replace />;
 
   return (
     <div className="min-h-screen pb-16">
