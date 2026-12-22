@@ -1,12 +1,12 @@
 # Mutiara Line Update: Backend API
 
-Laravel 11 REST API with MySQL and Sanctum tokens. It currently contains login and
+Laravel 12 REST API with MySQL and Sanctum tokens. It currently contains login and
 registration plus the Community Feedback and Business Disruption Reporting module
 (CB01 to CB07).
 
 ## Setup
 
-You need PHP 8.2 or newer, Composer and MySQL. Create an empty MySQL database
+You need PHP 8.2 to 8.5, Composer and MySQL. Create an empty MySQL database
 called `mutiara_line`, then run these commands in `backend/`:
 
 ```bash
