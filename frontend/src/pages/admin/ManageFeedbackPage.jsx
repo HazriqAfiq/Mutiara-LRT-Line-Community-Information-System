@@ -144,7 +144,7 @@ export default function ManageFeedbackPage() {
             <MessageSquare size={18} />
           </div>
           <div>
-            <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+            <div className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
               Total Listed
             </div>
             <div className="text-lg font-bold text-gray-900 leading-tight">
@@ -158,10 +158,10 @@ export default function ManageFeedbackPage() {
             <Clock size={18} />
           </div>
           <div>
-            <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+            <div className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
               Pending
             </div>
-            <div className="text-lg font-bold text-amber-600 leading-tight">
+            <div className="text-lg font-bold text-amber-700 leading-tight">
               {pendingCount}
             </div>
           </div>
@@ -172,10 +172,10 @@ export default function ManageFeedbackPage() {
             <ShieldAlert size={18} />
           </div>
           <div>
-            <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+            <div className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
               In Progress
             </div>
-            <div className="text-lg font-bold text-teal-600 leading-tight">
+            <div className="text-lg font-bold text-blue-700 leading-tight">
               {inProgressCount}
             </div>
           </div>
@@ -186,10 +186,10 @@ export default function ManageFeedbackPage() {
             <CheckCircle2 size={18} />
           </div>
           <div>
-            <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+            <div className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
               Resolved
             </div>
-            <div className="text-lg font-bold text-emerald-600 leading-tight">
+            <div className="text-lg font-bold text-emerald-700 leading-tight">
               {resolvedCount}
             </div>
           </div>
@@ -248,8 +248,8 @@ export default function ManageFeedbackPage() {
               Showing <strong>{feedbacks.length}</strong> complaints
               {hasActiveFilters && ' (filtered)'}
             </span>
-            <span className="text-gray-400">
-              Click on any row or Review & Respond to view details and issue updates.
+            <span className="text-gray-600">
+              Select Review to view the details and send a response.
             </span>
           </div>
         )}
@@ -281,92 +281,139 @@ export default function ManageFeedbackPage() {
           />
         </div>
       ) : (
-        <div className="card bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm">
-              <thead
-                className="text-[11px] uppercase tracking-wider text-gray-500 border-b border-gray-100 font-bold"
-                style={{ backgroundColor: 'var(--color-gray-50)' }}
+        <>
+          {/* Cards for phones, tablets and small laptops */}
+          <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+            {feedbacks.map((item) => (
+              <div
+                key={item.id}
+                className="card p-5 bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col gap-3"
               >
-                <tr>
-                  <th className="px-5 py-3.5">Ref #</th>
-                  <th className="px-5 py-3.5">Complaint Title & Scope</th>
-                  <th className="px-5 py-3.5">Submitted By</th>
-                  <th className="px-5 py-3.5">Location</th>
-                  <th className="px-5 py-3.5">Submitted</th>
-                  <th className="px-5 py-3.5">Status</th>
-                  <th className="px-5 py-3.5 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 text-xs">
-                {feedbacks.map((item) => {
-                  const complainant = item.user;
-                  return (
-                    <tr
-                      key={item.id}
-                      className="hover:bg-teal-50/20 transition-colors"
-                    >
-                      <td className="px-5 py-3.5 font-mono font-bold text-gray-900 whitespace-nowrap">
-                        <Link
-                          to={`/admin/feedback/${item.id}`}
-                          className="hover:text-teal-600 underline-offset-2 hover:underline"
-                        >
-                          {item.reference_number}
-                        </Link>
-                      </td>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-gray-700">
+                    {item.reference_number}
+                  </span>
+                  <StatusBadge status={item.status} type="feedback" />
+                </div>
 
-                      <td className="px-5 py-3.5 max-w-xs sm:max-w-sm">
-                        <p className="font-bold text-gray-900 truncate">{item.title}</p>
-                        <p className="text-[11px] text-gray-500 flex items-center gap-1 mt-0.5">
-                          <Tag size={10} className="text-teal-600" />
-                          <span>{item.category}</span>
-                        </p>
-                      </td>
+                <h3 className="font-bold text-sm text-gray-900 leading-snug">{item.title}</h3>
 
-                      <td className="px-5 py-3.5 text-gray-700 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
-                          <User size={12} className="text-gray-400 flex-shrink-0" />
-                          <span className="font-semibold text-gray-900">
-                            {complainant?.name || 'Community User'}
-                          </span>
-                        </div>
-                        {complainant?.email && (
-                          <div className="text-[11px] text-gray-400 pl-4 truncate max-w-[140px]">
-                            {complainant.email}
-                          </div>
-                        )}
-                      </td>
+                <div className="space-y-1 text-xs text-gray-600">
+                  <p className="flex items-center gap-1.5">
+                    <Tag size={12} className="text-teal-600 flex-shrink-0" />
+                    {item.category}
+                  </p>
+                  <p className="flex items-center gap-1.5">
+                    <User size={12} className="text-gray-400 flex-shrink-0" />
+                    {item.user?.name || 'Community User'}, {formatDate(item.created_at)}
+                  </p>
+                  <p className="flex items-center gap-1.5">
+                    <MapPin size={12} className="text-gray-400 flex-shrink-0" />
+                    {item.location}
+                  </p>
+                </div>
 
-                      <td className="px-5 py-3.5 text-gray-600 max-w-[160px] truncate">
-                        <span className="flex items-center gap-1">
-                          <MapPin size={11} className="text-gray-400 flex-shrink-0" />
-                          <span className="truncate">{item.location}</span>
-                        </span>
-                      </td>
-
-                      <td className="px-5 py-3.5 text-gray-500 whitespace-nowrap">
-                        {formatDate(item.created_at)}
-                      </td>
-
-                      <td className="px-5 py-3.5 whitespace-nowrap">
-                        <StatusBadge status={item.status} type="feedback" />
-                      </td>
-
-                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                        <Link
-                          to={`/admin/feedback/${item.id}`}
-                          className="btn btn-outline btn-xs inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 border-teal-300 hover:bg-teal-50"
-                        >
-                          Review & Respond <ChevronRight size={12} />
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                <Link
+                  to={`/admin/feedback/${item.id}`}
+                  aria-label={`Review ${item.reference_number}`}
+                  className="btn btn-outline btn-sm w-full mt-auto inline-flex items-center justify-center gap-1 text-xs"
+                >
+                  Review <ChevronRight size={12} />
+                </Link>
+              </div>
+            ))}
           </div>
-        </div>
+
+          {/* Table for wide screens */}
+          <div className="hidden xl:block card bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full table-fixed text-left text-xs sm:text-sm">
+                <thead
+                  className="text-xs uppercase tracking-wider text-gray-500 border-b border-gray-100 font-bold"
+                  style={{ backgroundColor: 'var(--color-gray-50)' }}
+                >
+                  <tr>
+                    <th className="px-3 py-3.5 w-[88px]">Ref #</th>
+                    <th className="px-3 py-3.5">Complaint Title & Scope</th>
+                    <th className="px-3 py-3.5 w-[160px]">Submitted By</th>
+                    <th className="px-3 py-3.5 w-[17%]">Location</th>
+                    <th className="px-3 py-3.5 w-[104px]">Submitted</th>
+                    <th className="px-3 py-3.5 w-[124px]">Status</th>
+                    <th className="px-3 py-3.5 w-[124px] text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 text-xs">
+                  {feedbacks.map((item) => {
+                    const complainant = item.user;
+                    return (
+                      <tr
+                        key={item.id}
+                        className="hover:bg-teal-50/20 transition-colors"
+                      >
+                        <td className="px-3 py-3.5 font-mono font-bold text-gray-900 whitespace-nowrap">
+                          <Link
+                            to={`/admin/feedback/${item.id}`}
+                            className="underline-offset-2 hover:underline"
+                            style={{ color: 'var(--color-teal-dark)' }}
+                          >
+                            {item.reference_number}
+                          </Link>
+                        </td>
+
+                        <td className="px-3 py-3.5">
+                          <p className="font-bold text-gray-900 line-clamp-2">{item.title}</p>
+                          <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
+                            <Tag size={10} className="text-teal-600" />
+                            <span>{item.category}</span>
+                          </p>
+                        </td>
+
+                        <td className="px-3 py-3.5 text-gray-700 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <User size={12} className="text-gray-400 flex-shrink-0" />
+                            <span className="font-semibold text-gray-900">
+                              {complainant?.name || 'Community User'}
+                            </span>
+                          </div>
+                          {complainant?.email && (
+                            <div className="text-xs text-gray-600 pl-4 truncate max-w-[140px]">
+                              {complainant.email}
+                            </div>
+                          )}
+                        </td>
+
+                        <td className="px-3 py-3.5 text-gray-600">
+                          <span className="flex items-center gap-1">
+                            <MapPin size={11} className="text-gray-400 flex-shrink-0" />
+                            <span className="line-clamp-2">{item.location}</span>
+                          </span>
+                        </td>
+
+                        <td className="px-3 py-3.5 text-gray-500 whitespace-nowrap">
+                          {formatDate(item.created_at)}
+                        </td>
+
+                        <td className="px-3 py-3.5 whitespace-nowrap">
+                          <StatusBadge status={item.status} type="feedback" />
+                        </td>
+
+                        <td className="px-3 py-3.5 text-right whitespace-nowrap">
+                          <Link
+                            to={`/admin/feedback/${item.id}`}
+                            aria-label={`Review ${item.reference_number}`}
+                            className="btn btn-outline btn-sm inline-flex items-center gap-1 text-xs"
+                          >
+                            Review <ChevronRight size={12} />
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
       )}
     </div>
   );

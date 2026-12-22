@@ -101,7 +101,7 @@ export default function FeedbackDetailsPage() {
           <Link
             to="/my-feedback"
             className="inline-flex items-center gap-2 text-sm font-semibold transition-colors duration-200"
-            style={{ color: 'var(--color-teal)' }}
+            style={{ color: 'var(--color-teal-dark)' }}
           >
             <ArrowLeft size={16} /> Back to My Feedback
           </Link>
@@ -191,7 +191,7 @@ export default function FeedbackDetailsPage() {
                     <span className="text-gray-300">•</span>
                     <span
                       className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider"
-                      style={{ color: 'var(--color-teal)' }}
+                      style={{ color: 'var(--color-teal-dark)' }}
                     >
                       <Tag size={12} /> {feedback.category}
                     </span>
@@ -221,7 +221,7 @@ export default function FeedbackDetailsPage() {
                 {(feedback.feedbackType === 'business' || feedback.businessName) && (
                   <div className="mb-4 p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-blue-600 block">Affected Business Entity:</span>
+                      <span className="text-xs uppercase font-bold text-blue-600 block">Affected Business Entity:</span>
                       <span className="font-bold text-sm text-blue-900">{feedback.businessName}</span>
                     </div>
                     {feedback.disruptionType && (
@@ -264,7 +264,7 @@ export default function FeedbackDetailsPage() {
               <div className="p-6 sm:p-8 space-y-6">
                 {/* Description */}
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600 mb-2">
                     Detailed Complaint Description
                   </h3>
                   <div className="text-base text-gray-800 leading-relaxed space-y-3 bg-gray-50/70 p-5 rounded-xl border border-gray-100">
@@ -280,7 +280,7 @@ export default function FeedbackDetailsPage() {
                 {/* Supporting Image Attachment (if present) */}
                 {feedback.attachment_url && (
                   <div>
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600 mb-2">
                       Attached Photographic Evidence
                     </h3>
                     <div className="inline-block p-2 bg-gray-50 rounded-lg border border-gray-200">
@@ -337,7 +337,7 @@ export default function FeedbackDetailsPage() {
                 <div className="py-8 text-center text-gray-500 bg-gray-50/70 rounded-xl border border-dashed border-gray-200">
                   <Clock size={28} className="mx-auto text-gray-400 mb-2" />
                   <p className="text-sm font-semibold text-gray-700">No response has been provided yet.</p>
-                  <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
+                  <p className="text-xs text-gray-600 mt-1 max-w-sm mx-auto">
                     Your complaint has been submitted and will be reviewed during standard operating hours.
                     Responses will appear here as the liaison team inspects the site.
                   </p>
@@ -353,11 +353,11 @@ export default function FeedbackDetailsPage() {
                         <span className="font-bold text-gray-900 flex items-center gap-1.5">
                           <ShieldCheck size={15} className="text-teal-600" />
                           {resp.admin_name || 'Project Liaison Office'}
-                          <span className="font-normal text-gray-500 text-[11px]">
+                          <span className="font-normal text-gray-500 text-xs">
                             (Official Liaison)
                           </span>
                         </span>
-                        <span className="text-gray-400">{formatDate(resp.created_at)}</span>
+                        <span className="text-gray-600">{formatDate(resp.created_at)}</span>
                       </div>
 
                       <p className="text-sm text-gray-800 leading-relaxed whitespace-pre-line pl-5 border-l-2 border-teal-400">

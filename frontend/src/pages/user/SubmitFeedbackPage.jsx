@@ -69,6 +69,26 @@ const PENANG_LOCATION_SUGGESTIONS = [
   'Bayan Lepas (Airport Access Link)',
 ];
 
+// Form fields in the order they appear on the page, with their element ids
+const FIELD_IDS = {
+  title: 'fb-title',
+  businessName: 'fb-businessName',
+  disruptionType: 'fb-disruptionType',
+  complaintCategory: 'fb-complaintCategory',
+  location: 'fb-location',
+  description: 'fb-description',
+  image: 'file-upload',
+};
+
+// Move to the first field with an error so the user does not have to look for it
+function focusFirstError(fieldErrors) {
+  const field = Object.keys(FIELD_IDS).find((key) => fieldErrors[key]);
+  const element = field && document.getElementById(FIELD_IDS[field]);
+  if (!element) return;
+  element.scrollIntoView({ block: 'center' });
+  element.focus({ preventScroll: true });
+}
+
 export default function SubmitFeedbackPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -173,6 +193,7 @@ export default function SubmitFeedbackPage() {
     }
 
     setErrors(newErrors);
+    focusFirstError(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
@@ -225,6 +246,7 @@ export default function SubmitFeedbackPage() {
       );
       if (photo) serverErrors.image = photo[0];
       setErrors((prev) => ({ ...prev, ...serverErrors }));
+      focusFirstError(serverErrors);
       setGeneralError(
         err.response?.data?.message || 'Failed to submit feedback. Please try again.'
       );
@@ -287,7 +309,7 @@ export default function SubmitFeedbackPage() {
                 )}
               </select>
             </div>
-            <p className="mt-1 text-[11px] text-gray-400">
+            <p className="mt-1 text-xs text-gray-600">
               {feedbackType === 'complaint'
                 ? 'For construction noise, dust, walkway detour safety, vibrations, and traffic disruptions.'
                 : 'For commercial shoplots experiencing customer access blockage, loading bay closures, or utility interruptions.'}
@@ -305,7 +327,7 @@ export default function SubmitFeedbackPage() {
                   {feedbackType === 'business' ? 'Disruption Title' : 'Complaint Title'}{' '}
                   <span className="text-red-500">*</span>
                 </label>
-                <span className="text-[11px] text-gray-400">
+                <span className="text-xs text-gray-600">
                   {formData.title.length}/150
                 </span>
               </div>
@@ -316,6 +338,8 @@ export default function SubmitFeedbackPage() {
                 />
                 <input
                   id="fb-title"
+                  aria-invalid={Boolean(errors.title)}
+                  aria-describedby={errors.title ? 'fb-title-error' : undefined}
                   type="text"
                   maxLength={150}
                   value={formData.title}
@@ -332,7 +356,7 @@ export default function SubmitFeedbackPage() {
                 />
               </div>
               {errors.title && (
-                <p className="mt-1 text-xs text-red-600 font-medium">{errors.title}</p>
+                <p id="fb-title-error" className="mt-1 text-xs text-red-600 font-medium">{errors.title}</p>
               )}
             </div>
 
@@ -354,6 +378,8 @@ export default function SubmitFeedbackPage() {
                     />
                     <input
                       id="fb-businessName"
+                      aria-invalid={Boolean(errors.businessName)}
+                      aria-describedby={errors.businessName ? 'fb-businessName-error' : undefined}
                       type="text"
                       value={formData.businessName}
                       onChange={(e) => {
@@ -367,7 +393,7 @@ export default function SubmitFeedbackPage() {
                     />
                   </div>
                   {errors.businessName && (
-                    <p className="mt-1 text-xs text-red-600 font-medium">{errors.businessName}</p>
+                    <p id="fb-businessName-error" className="mt-1 text-xs text-red-600 font-medium">{errors.businessName}</p>
                   )}
                 </div>
 
@@ -381,6 +407,8 @@ export default function SubmitFeedbackPage() {
                   </label>
                   <select
                     id="fb-disruptionType"
+                    aria-invalid={Boolean(errors.disruptionType)}
+                    aria-describedby={errors.disruptionType ? 'fb-disruptionType-error' : undefined}
                     value={formData.disruptionType}
                     onChange={(e) => {
                       setFormData({ ...formData, disruptionType: e.target.value });
@@ -398,7 +426,7 @@ export default function SubmitFeedbackPage() {
                     ))}
                   </select>
                   {errors.disruptionType && (
-                    <p className="mt-1 text-xs text-red-600 font-medium">{errors.disruptionType}</p>
+                    <p id="fb-disruptionType-error" className="mt-1 text-xs text-red-600 font-medium">{errors.disruptionType}</p>
                   )}
                 </div>
               </div>
@@ -412,6 +440,8 @@ export default function SubmitFeedbackPage() {
                 </label>
                 <select
                   id="fb-complaintCategory"
+                  aria-invalid={Boolean(errors.complaintCategory)}
+                  aria-describedby={errors.complaintCategory ? 'fb-complaintCategory-error' : undefined}
                   value={formData.complaintCategory}
                   onChange={(e) => {
                     setFormData({ ...formData, complaintCategory: e.target.value });
@@ -429,7 +459,7 @@ export default function SubmitFeedbackPage() {
                   ))}
                 </select>
                 {errors.complaintCategory && (
-                  <p className="mt-1 text-xs text-red-600 font-medium">{errors.complaintCategory}</p>
+                  <p id="fb-complaintCategory-error" className="mt-1 text-xs text-red-600 font-medium">{errors.complaintCategory}</p>
                 )}
               </div>
             )}
@@ -449,6 +479,8 @@ export default function SubmitFeedbackPage() {
                 />
                 <input
                   id="fb-location"
+                  aria-invalid={Boolean(errors.location)}
+                  aria-describedby={errors.location ? 'fb-location-error' : undefined}
                   type="text"
                   list="location-suggestions"
                   value={formData.location}
@@ -466,7 +498,7 @@ export default function SubmitFeedbackPage() {
                 </datalist>
               </div>
               {errors.location && (
-                <p className="mt-1 text-xs text-red-600 font-medium">{errors.location}</p>
+                <p id="fb-location-error" className="mt-1 text-xs text-red-600 font-medium">{errors.location}</p>
               )}
             </div>
 
@@ -477,14 +509,17 @@ export default function SubmitFeedbackPage() {
                   htmlFor="fb-description"
                   className="block text-xs font-bold uppercase tracking-wider text-gray-700"
                 >
-                  Complaint Description <span className="text-red-500">*</span>
+                  {feedbackType === 'business' ? 'Disruption Description' : 'Complaint Description'}{' '}
+                  <span className="text-red-500">*</span>
                 </label>
-                <span className="text-[11px] text-gray-400">
+                <span className="text-xs text-gray-600">
                   {formData.description.length}/2000 (min 20)
                 </span>
               </div>
               <textarea
                 id="fb-description"
+                aria-invalid={Boolean(errors.description)}
+                aria-describedby={errors.description ? 'fb-description-error' : undefined}
                 rows={5}
                 maxLength={2000}
                 value={formData.description}
@@ -496,24 +531,28 @@ export default function SubmitFeedbackPage() {
                 placeholder="Describe the issue in detail. Include dates, times, affected property or driveway, and any prior communication with site workers..."
               />
               {errors.description && (
-                <p className="mt-1 text-xs text-red-600 font-medium">{errors.description}</p>
+                <p id="fb-description-error" className="mt-1 text-xs text-red-600 font-medium">{errors.description}</p>
               )}
             </div>
 
             {/* Supporting Image Upload */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
-                Supporting Photo
+              <label
+                htmlFor="file-upload"
+                className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1"
+              >
+                Supporting Photo{' '}
+                <span className="font-normal normal-case tracking-normal text-gray-600">(optional)</span>
               </label>
 
               {!imagePreview ? (
                 <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-dashed border-gray-300 rounded-xl hover:border-teal-400 transition-colors bg-gray-50/50">
                   <div className="space-y-1 text-center">
                     <UploadCloud className="mx-auto h-10 w-10 text-gray-400" />
-                    <div className="flex text-xs text-gray-600">
+                    <div className="flex justify-center text-xs text-gray-600">
                       <label
                         htmlFor="file-upload"
-                        className="relative cursor-pointer font-bold text-teal-600 hover:text-teal-700 focus-within:outline-none"
+                        className="relative cursor-pointer font-bold text-teal-700 hover:text-teal-800 focus-within:underline"
                       >
                         <span>Upload an image</span>
                         <input
@@ -523,10 +562,12 @@ export default function SubmitFeedbackPage() {
                           accept="image/jpeg,image/png,image/webp"
                           className="sr-only"
                           onChange={handleImageChange}
+                          aria-invalid={Boolean(errors.image)}
+                          aria-describedby={errors.image ? 'fb-image-error' : undefined}
                         />
                       </label>
                     </div>
-                    <p className="text-[11px] text-gray-400">
+                    <p className="text-xs text-gray-600">
                       PNG, JPG, WebP up to 5 MB
                     </p>
                   </div>
@@ -543,7 +584,7 @@ export default function SubmitFeedbackPage() {
                       <p className="text-xs font-bold text-gray-800 truncate max-w-xs">
                         {imageFile?.name || 'Uploaded photo'}
                       </p>
-                      <p className="text-[11px] text-gray-500">
+                      <p className="text-xs text-gray-500">
                         {(imageFile?.size / (1024 * 1024)).toFixed(2)} MB
                       </p>
                     </div>
@@ -561,7 +602,7 @@ export default function SubmitFeedbackPage() {
               )}
 
               {errors.image && (
-                <p className="mt-1 text-xs text-red-600 font-medium">{errors.image}</p>
+                <p id="fb-image-error" className="mt-1 text-xs text-red-600 font-medium">{errors.image}</p>
               )}
             </div>
 
@@ -594,7 +635,7 @@ export default function SubmitFeedbackPage() {
                 ) : (
                   <>
                     <Send size={16} />
-                    Submit Complaint
+                    {feedbackType === 'business' ? 'Submit Report' : 'Submit Complaint'}
                   </>
                 )}
               </button>

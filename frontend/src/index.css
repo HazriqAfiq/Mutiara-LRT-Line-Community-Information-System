@@ -377,9 +377,16 @@ input.pr-11,
 .badge-completed { color: #059669; }
 
 /* Feedback statuses */
-.badge-pending     { color: #D97706; }
-.badge-in_progress { color: #2563EB; }
-.badge-resolved    { color: #059669; }
+.badge-pending,
+.badge-in_progress,
+.badge-resolved {
+  padding: 0.125rem 0.5rem;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.badge-pending     { color: #92400E; background: #FEF3C7 !important; }
+.badge-in_progress { color: #1E40AF; background: #DBEAFE !important; }
+.badge-resolved    { color: #065F46; background: #D1FAE5 !important; }
 
 /* User role */
 .badge-admin     { color: #7C3AED; }

@@ -246,7 +246,7 @@ export default function AdminFeedbackDetailsPage() {
             Logged on: <span className="font-semibold">{formatDate(feedback.created_at)}</span>
           </div>
           {feedback.updated_at && feedback.updated_at !== feedback.created_at && (
-            <div className="text-[11px] text-gray-400">
+            <div className="text-xs text-gray-600">
               Last updated: {formatDate(feedback.updated_at)}
             </div>
           )}
@@ -318,7 +318,7 @@ export default function AdminFeedbackDetailsPage() {
             {(feedback.feedbackType === 'business' || feedback.businessName) && (
               <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200/80 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 flex items-center gap-1.5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-blue-700 flex items-center gap-1.5">
                     <Store size={14} /> Commercial Entity Information
                   </span>
                   <span className="text-xs font-bold text-blue-800 uppercase tracking-wider">
@@ -346,7 +346,7 @@ export default function AdminFeedbackDetailsPage() {
             )}
 
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-gray-600 mb-2">
                 Detailed Complaint Description
               </h4>
               <p className="text-xs sm:text-sm text-gray-700 leading-relaxed whitespace-pre-line bg-gray-50/70 p-4 rounded-xl border border-gray-100">
@@ -357,7 +357,7 @@ export default function AdminFeedbackDetailsPage() {
             {/* Photo Attachment if present */}
             {feedback.attachment_url && (
               <div className="pt-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2 flex items-center gap-1.5">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-gray-600 mb-2 flex items-center gap-1.5">
                   <ImageIcon size={13} /> Photographic Evidence Attached
                 </h4>
                 <div className="rounded-xl overflow-hidden border border-gray-200 max-w-md bg-gray-900 group relative">
@@ -373,7 +373,7 @@ export default function AdminFeedbackDetailsPage() {
                     href={feedback.attachment_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-black/70 text-white text-[11px] font-medium flex items-center gap-1 hover:bg-black transition-colors"
+                    className="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-black/70 text-white text-xs font-medium flex items-center gap-1 hover:bg-black transition-colors"
                   >
                     <ExternalLink size={11} /> Open Full Size
                   </a>
@@ -384,7 +384,7 @@ export default function AdminFeedbackDetailsPage() {
 
           {/* Visual Lifecycle Stepper */}
           <div className="card bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-gray-600 mb-2">
               Ticket Resolution Lifecycle
             </h4>
             <FeedbackTimeline
@@ -410,7 +410,7 @@ export default function AdminFeedbackDetailsPage() {
 
             {/* Thread Entries */}
             {(!feedback.responses || feedback.responses.length === 0) ? (
-              <div className="text-center py-6 text-gray-400 text-xs bg-gray-50 rounded-xl border border-dashed border-gray-200">
+              <div className="text-center py-6 text-gray-600 text-xs bg-gray-50 rounded-xl border border-dashed border-gray-200">
                 No official responses have been published for this ticket yet.
               </div>
             ) : (
@@ -426,19 +426,19 @@ export default function AdminFeedbackDetailsPage() {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-full bg-teal-600 text-white text-[10px] font-bold flex items-center justify-center">
+                          <div className="w-6 h-6 rounded-full bg-teal-600 text-white text-xs font-bold flex items-center justify-center">
                             PL
                           </div>
                           <span className="text-xs font-bold text-gray-900">
                             {resp.admin_name || 'Penang LRT Liaison Officer'}
                           </span>
-                          <span className="text-[10px] uppercase font-bold text-teal-700 bg-teal-100 px-1.5 py-0.5 rounded">
+                          <span className="text-xs uppercase font-bold text-teal-700 bg-teal-100 px-1.5 py-0.5 rounded">
                             Official Reply
                           </span>
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <span className="text-[11px] text-gray-400">
+                          <span className="text-xs text-gray-600">
                             {formatDate(resp.created_at || resp.responseDate)}
                           </span>
 
@@ -459,7 +459,7 @@ export default function AdminFeedbackDetailsPage() {
                       {isEditing ? (
                         <div className="space-y-3 pt-2">
                           <div>
-                            <label className="block text-[11px] font-bold text-gray-600 mb-1">
+                            <label className="block text-xs font-bold text-gray-600 mb-1">
                               Response Message (responseMessage)
                             </label>
                             <textarea
@@ -471,7 +471,7 @@ export default function AdminFeedbackDetailsPage() {
                           </div>
 
                           <div>
-                            <label className="block text-[11px] font-bold text-gray-600 mb-1">
+                            <label className="block text-xs font-bold text-gray-600 mb-1">
                               Action Taken / Mitigation Applied (actionTaken)
                             </label>
                             <input
@@ -536,7 +536,7 @@ export default function AdminFeedbackDetailsPage() {
 
               {/* Quick Template Chips */}
               <div>
-                <span className="text-[11px] text-gray-400 flex items-center gap-1 mb-1.5">
+                <span className="text-xs text-gray-600 flex items-center gap-1 mb-1.5">
                   <Sparkles size={11} className="text-amber-500" /> Insert quick template:
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -545,7 +545,7 @@ export default function AdminFeedbackDetailsPage() {
                       type="button"
                       key={idx}
                       onClick={() => setResponseMsg(tmpl)}
-                      className="text-[11px] text-left bg-gray-100 hover:bg-teal-50 hover:text-teal-800 text-gray-700 px-2 py-1 rounded-md border border-gray-200 transition-colors"
+                      className="text-xs text-left bg-gray-100 hover:bg-teal-50 hover:text-teal-800 text-gray-700 px-2 py-1 rounded-md border border-gray-200 transition-colors"
                     >
                       "{tmpl.slice(0, 42)}..."
                     </button>
@@ -566,7 +566,7 @@ export default function AdminFeedbackDetailsPage() {
               <div>
                 <label
                   htmlFor="admin-action-taken"
-                  className="block text-[11px] font-bold uppercase tracking-wider text-gray-600 mb-1"
+                  className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1"
                 >
                   Action Taken / Contractor Mitigation (actionTaken)
                 </label>
@@ -619,7 +619,7 @@ export default function AdminFeedbackDetailsPage() {
         <div className="lg:col-span-4 space-y-6">
           {/* Status Quick Switcher */}
           <div className="card bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-gray-600">
               Immediate Status Control
             </h4>
 
@@ -670,7 +670,7 @@ export default function AdminFeedbackDetailsPage() {
 
           {/* Complainant Resident Profile Card */}
           <div className="card bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-gray-600">
               Complainant Profile
             </h4>
 
