@@ -15,8 +15,12 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
+    /** Must match the options in the React register form. */
+    public const COMMUNITY_TYPES = ['Resident', 'Pedestrian', 'Commuter', 'Business Owner'];
+
     /**
      * The attributes that are mass assignable.
+     * role and is_active are left out so a request can never set them.
      *
      * @var list<string>
      */
@@ -24,6 +28,13 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'phone',
+        'community_type',
+    ];
+
+    protected $attributes = [
+        'role' => 'user',
+        'is_active' => true,
     ];
 
     /**
@@ -46,6 +57,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
         ];
     }
 

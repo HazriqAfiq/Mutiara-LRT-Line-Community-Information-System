@@ -1,9 +1,19 @@
 <?php
 
 use App\Http\Controllers\Admin\FeedbackController as AdminFeedbackController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FeedbackController;
 use App\Models\Feedback;
 use Illuminate\Support\Facades\Route;
+
+// Authentication
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login']);
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/user', [AuthController::class, 'user']);
+});
 
 // Community Feedback and Business Disruption Reporting (CB01 to CB07)
 Route::middleware('auth:sanctum')->group(function () {

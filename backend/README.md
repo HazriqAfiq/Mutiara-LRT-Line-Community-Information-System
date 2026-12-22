@@ -1,7 +1,8 @@
 # Mutiara Line Update: Backend API
 
-Laravel 11 REST API with MySQL and Sanctum tokens. It currently contains the
-Community Feedback and Business Disruption Reporting module (CB01 to CB07).
+Laravel 11 REST API with MySQL and Sanctum tokens. It currently contains login and
+registration plus the Community Feedback and Business Disruption Reporting module
+(CB01 to CB07).
 
 ## Setup
 
@@ -32,7 +33,7 @@ php artisan test
 
 ## Feedback endpoints
 
-Every endpoint needs an `Authorization: Bearer <token>` header.
+Every endpoint in this table needs an `Authorization: Bearer <token>` header.
 
 | Method | Endpoint | Access |
 |---|---|---|
@@ -50,10 +51,22 @@ Submit feedback as `multipart/form-data` when it has a photo. The fields are
 `photo` (optional). Complaints also need `complaintCategory`. Business reports also
 need `businessName` and `disruptionType`.
 
-## Needed from the login module
+## Accounts
 
-The login, register and logout endpoints are not included. The `users` table has
-two columns that this module depends on:
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | `/api/register` | Public. Always creates role `user` |
+| POST | `/api/login` | Public. Returns `token` and `data` (the user) |
+| POST | `/api/logout` | Signed in. Deletes the current token |
+| GET | `/api/user` | Signed in |
 
-- `role`: `admin` or `user`
-- `community_type`: must be exactly `Business Owner` for business reports
+`auth:sanctum` also rejects suspended users (`is_active = false`), so new protected
+routes only need that middleware.
+
+The seeder creates three demo accounts. The password for all of them is `Demo12345!`.
+
+| Email | Account |
+|---|---|
+| `admin@demo.test` | Admin |
+| `siti@demo.test` | Resident |
+| `user@demo.test` | Business Owner |

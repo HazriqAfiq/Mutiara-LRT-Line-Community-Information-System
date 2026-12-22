@@ -30,14 +30,21 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'phone' => '012-3456789',
             'role' => 'user',
             'community_type' => 'Resident',
+            'is_active' => true,
         ];
     }
 
     public function admin(): static
     {
         return $this->state(['role' => 'admin', 'community_type' => null]);
+    }
+
+    public function suspended(): static
+    {
+        return $this->state(['is_active' => false]);
     }
 
     public function businessOwner(): static
