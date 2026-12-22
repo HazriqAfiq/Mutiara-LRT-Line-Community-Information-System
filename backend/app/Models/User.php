@@ -15,6 +15,8 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
+    public const ROLES = ['admin', 'user'];
+
     /** Must match the options in the React register form. */
     public const COMMUNITY_TYPES = ['Resident', 'Pedestrian', 'Commuter', 'Business Owner'];
 

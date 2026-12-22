@@ -9,7 +9,7 @@
  *   - Live complaints count per resident
  *   - Status toggle (Activate / Deactivate) with self-deactivation protection
  *   - Detailed user modal showing contact details, address, and complaint history
- *   - Persisted via userService and mutiara_users_store
+ *   - Saved in MySQL through userService and the Laravel API
  */
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -35,7 +35,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { getUsers, updateProfile, getUserFeedbackCount, assignRole, deleteUser } from '../../services/userService';
+import { getUsers, setUserActive, assignRole, deleteUser } from '../../services/userService';
 import { getAllFeedback } from '../../services/feedbackService';
 import { formatDate } from '../../utils/dateUtils';
 import SearchBar from '../../components/common/SearchBar';
@@ -164,7 +164,7 @@ export default function ManageUsersPage() {
     const newStatus = !toggleTarget.is_active;
 
     try {
-      await updateProfile(toggleTarget.id, { is_active: newStatus });
+      await setUserActive(toggleTarget.id, newStatus);
       setSuccessBanner({
         type: 'success',
         text: `Account for ${toggleTarget.name} has been ${newStatus ? 'activated' : 'suspended'}.`,
@@ -175,7 +175,7 @@ export default function ManageUsersPage() {
       console.error('Failed to update user status:', err);
       setSuccessBanner({
         type: 'error',
-        text: 'Failed to update account status. Please try again.',
+        text: err.response?.data?.message || 'Failed to update account status. Please try again.',
       });
     } finally {
       setIsUpdatingStatus(false);
@@ -212,7 +212,7 @@ export default function ManageUsersPage() {
       console.error('Failed to assign role:', err);
       setSuccessBanner({
         type: 'error',
-        text: 'Failed to assign role. Please try again.',
+        text: err.response?.data?.message || 'Failed to assign role. Please try again.',
       });
     } finally {
       setIsUpdatingRole(false);
@@ -686,7 +686,7 @@ export default function ManageUsersPage() {
       <ConfirmDialog
         isOpen={Boolean(deleteTarget)}
         title="Delete User Account?"
-        message={`Are you sure you want to permanently delete the account for "${deleteTarget?.name}" (${deleteTarget?.email})? This user will no longer be able to access the portal and their profile record will be erased.`}
+        message={`Are you sure you want to permanently delete the account for "${deleteTarget?.name}" (${deleteTarget?.email})? This user will no longer be able to access the portal and their profile record will be erased. Feedback they submitted will be kept without their name.`}
         confirmLabel="Yes, Delete User"
         isLoading={isDeletingUser}
         onConfirm={handleConfirmDelete}

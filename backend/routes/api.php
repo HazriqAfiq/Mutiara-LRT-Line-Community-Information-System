@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Admin\FeedbackController as AdminFeedbackController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FeedbackController;
 use App\Models\Feedback;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 // Authentication
@@ -29,4 +31,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/feedback/{feedback}/responses', [AdminFeedbackController::class, 'storeResponse'])->whereNumber('feedback');
         Route::put('/feedback-responses/{feedbackResponse}', [AdminFeedbackController::class, 'updateResponse'])->whereNumber('feedbackResponse');
     });
+});
+
+// User account management
+Route::prefix('admin')->middleware(['auth:sanctum', 'can:viewAny,'.User::class])->group(function () {
+    Route::get('/users', [AdminUserController::class, 'index']);
+    Route::patch('/users/{user}/status', [AdminUserController::class, 'updateStatus'])->whereNumber('user');
+    Route::patch('/users/{user}/role', [AdminUserController::class, 'updateRole'])->whereNumber('user');
+    Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->whereNumber('user');
 });

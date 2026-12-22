@@ -1,7 +1,7 @@
 # Mutiara Line Update: Backend API
 
-Laravel 12 REST API with MySQL and Sanctum tokens. It currently contains login and
-registration plus the Community Feedback and Business Disruption Reporting module
+Laravel 12 REST API with MySQL and Sanctum tokens. It currently contains login,
+registration and user account management plus the Community Feedback and Business Disruption Reporting module
 (CB01 to CB07).
 
 ## Setup
@@ -60,6 +60,12 @@ need `businessName` and `disruptionType`.
 | POST | `/api/logout` | Signed in. Deletes the current token |
 | GET | `/api/user` | Signed in |
 | PUT | `/api/user` | Signed in. Changes own name and phone only |
+| GET | `/api/admin/users` | Admin |
+| PATCH | `/api/admin/users/{id}/status` | Admin. Field: `is_active` |
+| PATCH | `/api/admin/users/{id}/role` | Admin. Field: `role` (`admin` or `user`) |
+| DELETE | `/api/admin/users/{id}` | Admin. Feedback from the account is kept |
+
+Admins cannot suspend, delete or change the role of their own account.
 
 `auth:sanctum` also rejects suspended users (`is_active = false`), so new protected
 routes only need that middleware.
