@@ -39,6 +39,7 @@ export default function RoadClosuresPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [location, setLocation] = useState('');
+  const [attempt, setAttempt] = useState(0); // Goes up to load again after an error
 
   useEffect(() => {
     let isMounted = true;
@@ -76,12 +77,17 @@ export default function RoadClosuresPage() {
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [search, status, location]);
+  }, [search, status, location, attempt]);
 
   const handleResetFilters = () => {
     setSearch('');
     setStatus('');
     setLocation('');
+  };
+
+  const handleTryAgain = () => {
+    handleResetFilters();
+    setAttempt((count) => count + 1);
   };
 
   const hasActiveFilters = Boolean(search || status || location);
@@ -175,7 +181,7 @@ export default function RoadClosuresPage() {
         ) : error ? (
           <div className="card p-8 text-center bg-white border border-red-200 max-w-lg mx-auto">
             <p className="text-red-600 mb-4">{error}</p>
-            <button onClick={handleResetFilters} className="btn btn-outline text-xs">
+            <button onClick={handleTryAgain} className="btn btn-outline text-xs">
               Reset & Try Again
             </button>
           </div>

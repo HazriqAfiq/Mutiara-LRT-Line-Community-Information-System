@@ -1,0 +1,54 @@
+[
+    {
+        "name": "Bayan Lepas Viaduct Piling Works",
+        "code": "CZ-01",
+        "zone": "Zone 1: Southern Gateway",
+        "location": "Jalan Sultan Azlan Shah (near Airport Junction)",
+        "latitude": 5.311,
+        "longitude": 100.2845,
+        "description": "Deep foundation bore piling and underground utility diversion for elevated guideway piers.",
+        "period": "Jan 2025 – Dec 2026",
+        "status": "Active Piling & Utility Diversion",
+        "contractor": "Gamuda – MMC Consortium",
+        "safety_notice": "Lane narrowing in effect. Speed limit reduced to 40 km/h."
+    },
+    {
+        "name": "SPICE / Bukit Jambul Pier Foundation",
+        "code": "CZ-02",
+        "zone": "Zone 2: Industrial Corridor",
+        "location": "Jalan Tun Dr Awang (SPICE Arena Frontage)",
+        "latitude": 5.3315,
+        "longitude": 100.285,
+        "description": "Substructure pier cap installation and launching gantry assembly for crosshead erection.",
+        "period": "Mar 2025 – Jun 2027",
+        "status": "Scheduled Substructure Works",
+        "contractor": "IJM Construction Sdn Bhd",
+        "safety_notice": "Night works scheduled between 11:00 PM and 5:00 AM."
+    },
+    {
+        "name": "USM – Gelugor Guideway Demarcation",
+        "code": "CZ-03",
+        "zone": "Zone 2: Industrial Corridor",
+        "location": "Jalan Bukit Gambir (USM East Gate)",
+        "latitude": 5.362,
+        "longitude": 100.303,
+        "description": "Median strip clearance, tree relocation, and geotechnical soil investigation for pier shafts.",
+        "period": "Feb 2025 – Aug 2026",
+        "status": "Active Soil Investigation & Utility Relocation",
+        "contractor": "Penang Infrastructure Corporation",
+        "safety_notice": "Temporary pedestrian hoarding along sidewalk. Security marshals deployed."
+    },
+    {
+        "name": "KOMTAR Central Terminal Excavation",
+        "code": "CZ-04",
+        "zone": "Zone 3: George Town Core",
+        "location": "Jalan Dr Lim Chwee Leong / Jalan Magazine",
+        "latitude": 5.413,
+        "longitude": 100.329,
+        "description": "Station box excavation, diaphragm wall installation, and structural underpinning near KOMTAR mall.",
+        "period": "Jan 2025 – Nov 2028",
+        "status": "Active Excavation & Foundation Hoarding",
+        "contractor": "MRT Corp Project Management Office",
+        "safety_notice": "Heavy machinery movements. Pedestrians must use sheltered covered walkway."
+    }
+]

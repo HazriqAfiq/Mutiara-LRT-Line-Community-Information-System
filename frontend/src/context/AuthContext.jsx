@@ -6,7 +6,7 @@
  * What this does:
  * - Holds the current user object (or null if not logged in).
  * - Exposes login(), register(), logout(), and updateUser() actions.
- * - Reads persisted session from localStorage on startup.
+ * - Checks the saved token with the API on startup.
  * - Provides helper booleans: isAuthenticated, isAdmin.
  *
  * Usage in any component:
@@ -18,7 +18,7 @@ import {
   login as loginService,
   register as registerService,
   logout as logoutService,
-  getCurrentUser,
+  fetchCurrentUser,
 } from '../services/authService';
 
 const AuthContext = createContext(null);
@@ -27,11 +27,19 @@ export function AuthProvider({ children }) {
   const [user, setUser]       = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Restore session from localStorage on first mount
+  // Restore the session on first mount if the saved token is still valid
   useEffect(() => {
-    const stored = getCurrentUser();
-    setUser(stored);
-    setLoading(false);
+    let isMounted = true;
+
+    fetchCurrentUser().then((current) => {
+      if (!isMounted) return;
+      setUser(current);
+      setLoading(false);
+    });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   /**

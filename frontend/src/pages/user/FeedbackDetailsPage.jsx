@@ -4,14 +4,15 @@
  *
  * Detailed complaint status and administrator response tracking page.
  * Features:
- *   - Strict access control: verifies that feedback belongs to the logged-in user
+ *   - Pop-up notification after a successful submission
+ *   - Shows "Access Restricted" when the API refuses feedback of another user
  *   - Reference number, category, location, full description, and image attachment preview
  *   - Multi-stage visual timeline (Pending -> In Progress -> Resolved)
  *   - "Responses & Updates" section showing official responses
  *   - Navigation: "Back to My Feedback" and "Submit Another Feedback"
  */
-import { useState, useEffect } from 'react';
-import { useParams, Link, useLocation } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   PlusCircle,
@@ -30,20 +31,22 @@ import {
   Store,
   Home,
 } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
 import { getFeedback } from '../../services/feedbackService';
 import { formatDate } from '../../utils/dateUtils';
 import StatusBadge from '../../components/common/StatusBadge';
 import FeedbackTimeline from '../../components/common/FeedbackTimeline';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
+import SuccessToast from '../../components/common/SuccessToast';
 
 export default function FeedbackDetailsPage() {
   const { id } = useParams();
-  const { user } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
 
   // If redirected from successful submission
   const justSubmitted = location.state?.submittedSuccess || false;
+  const [toastOpen, setToastOpen] = useState(justSubmitted);
+  const closeToast = useCallback(() => setToastOpen(false), []);
 
   const [feedback, setFeedback] = useState(null);
   const [loading, setLoading]   = useState(true);
@@ -66,21 +69,14 @@ export default function FeedbackDetailsPage() {
 
       try {
         const res = await getFeedback(id);
-        const data = res.data;
-
-        // Access Control check: user may only inspect their own feedback
-        if (user && data.user_id !== user.id && user.role !== 'admin') {
-          if (isMounted) {
-            setAccessDenied(true);
-          }
-          return;
-        }
-
         if (isMounted) {
-          setFeedback(data);
+          setFeedback(res.data);
         }
       } catch (err) {
-        if (isMounted) {
+        // The API refuses feedback that belongs to another user
+        if (isMounted && err.response?.status === 403) {
+          setAccessDenied(true);
+        } else if (isMounted) {
           console.error('Error loading feedback:', err);
           setError(
             err.response?.status === 404
@@ -100,17 +96,39 @@ export default function FeedbackDetailsPage() {
     return () => {
       isMounted = false;
     };
-  }, [id, user]);
+  }, [id]);
+
+  // Only once the saved ticket has loaded
+  const showToast = toastOpen && !loading && !accessDenied && !error && Boolean(feedback);
+
+  // Forget the submission once it is shown, so a page refresh does not show it again
+  useEffect(() => {
+    if (showToast && justSubmitted) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [showToast, justSubmitted, navigate, location.pathname]);
 
   return (
     <div className="min-h-screen pt-28 sm:pt-32 pb-16" style={{ backgroundColor: 'var(--color-bg)' }}>
+      <SuccessToast
+        isOpen={showToast}
+        title={feedback?.feedbackType === 'business' ? 'Business report submitted' : 'Complaint submitted'}
+        onClose={closeToast}
+      >
+        <p>
+          Your reference number is{' '}
+          <span className="font-mono font-bold">{feedback?.reference_number}</span>. You can follow its
+          status on this page.
+        </p>
+      </SuccessToast>
+
       <div className="container max-w-4xl mx-auto px-4">
         {/* Navigation Breadcrumb */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <Link
             to="/my-feedback"
             className="inline-flex items-center gap-2 text-sm font-semibold transition-colors duration-200"
-            style={{ color: 'var(--color-teal)' }}
+            style={{ color: 'var(--color-teal-dark)' }}
           >
             <ArrowLeft size={16} /> Back to My Feedback
           </Link>
@@ -122,21 +140,6 @@ export default function FeedbackDetailsPage() {
             <PlusCircle size={14} /> Submit Another Feedback
           </Link>
         </div>
-
-        {/* Just Submitted Success Banner */}
-        {justSubmitted && (
-          <div className="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start gap-3 shadow-sm">
-            <CheckCircle2 size={20} className="text-emerald-600 mt-0.5 flex-shrink-0" />
-            <div className="text-xs sm:text-sm text-emerald-900 leading-relaxed">
-              <p className="font-bold">Feedback Ticket Successfully Logged!</p>
-              <p>
-                Your report has been queued under reference{' '}
-                <span className="font-mono font-bold">{feedback?.reference_number}</span>. Our project
-                community liaison team will review the issue and initiate on-site assessment.
-              </p>
-            </div>
-          </div>
-        )}
 
         {/* Loading State */}
         {loading && (
@@ -200,7 +203,7 @@ export default function FeedbackDetailsPage() {
                     <span className="text-gray-300">•</span>
                     <span
                       className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider"
-                      style={{ color: 'var(--color-teal)' }}
+                      style={{ color: 'var(--color-teal-dark)' }}
                     >
                       <Tag size={12} /> {feedback.category}
                     </span>
@@ -230,7 +233,7 @@ export default function FeedbackDetailsPage() {
                 {(feedback.feedbackType === 'business' || feedback.businessName) && (
                   <div className="mb-4 p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-blue-600 block">Affected Business Entity:</span>
+                      <span className="text-xs uppercase font-bold text-blue-600 block">Affected Business Entity:</span>
                       <span className="font-bold text-sm text-blue-900">{feedback.businessName}</span>
                     </div>
                     {feedback.disruptionType && (
@@ -273,7 +276,7 @@ export default function FeedbackDetailsPage() {
               <div className="p-6 sm:p-8 space-y-6">
                 {/* Description */}
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600 mb-2">
                     Detailed Complaint Description
                   </h3>
                   <div className="text-base text-gray-800 leading-relaxed space-y-3 bg-gray-50/70 p-5 rounded-xl border border-gray-100">
@@ -289,7 +292,7 @@ export default function FeedbackDetailsPage() {
                 {/* Supporting Image Attachment (if present) */}
                 {feedback.attachment_url && (
                   <div>
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600 mb-2">
                       Attached Photographic Evidence
                     </h3>
                     <div className="inline-block p-2 bg-gray-50 rounded-lg border border-gray-200">
@@ -346,7 +349,7 @@ export default function FeedbackDetailsPage() {
                 <div className="py-8 text-center text-gray-500 bg-gray-50/70 rounded-xl border border-dashed border-gray-200">
                   <Clock size={28} className="mx-auto text-gray-400 mb-2" />
                   <p className="text-sm font-semibold text-gray-700">No response has been provided yet.</p>
-                  <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
+                  <p className="text-xs text-gray-600 mt-1 max-w-sm mx-auto">
                     Your complaint has been submitted and will be reviewed during standard operating hours.
                     Responses will appear here as the liaison team inspects the site.
                   </p>
@@ -362,11 +365,11 @@ export default function FeedbackDetailsPage() {
                         <span className="font-bold text-gray-900 flex items-center gap-1.5">
                           <ShieldCheck size={15} className="text-teal-600" />
                           {resp.admin_name || 'Project Liaison Office'}
-                          <span className="font-normal text-gray-500 text-[11px]">
+                          <span className="font-normal text-gray-500 text-xs">
                             (Official Liaison)
                           </span>
                         </span>
-                        <span className="text-gray-400">{formatDate(resp.created_at)}</span>
+                        <span className="text-gray-600">{formatDate(resp.created_at)}</span>
                       </div>
 
                       <p className="text-sm text-gray-800 leading-relaxed whitespace-pre-line pl-5 border-l-2 border-teal-400">

@@ -81,7 +81,7 @@ export default function FeedbackTimeline({ status = 'pending', createdAt, update
                     {stage.title}
                   </h4>
                   {isCurrent && (
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 bg-teal-100 px-1.5 py-0.5 rounded">
+                    <span className="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-100 px-1.5 py-0.5 rounded">
                       Current Stage
                     </span>
                   )}
@@ -93,7 +93,7 @@ export default function FeedbackTimeline({ status = 'pending', createdAt, update
               </p>
 
               {/* Timestamp cues */}
-              <div className="text-[11px] text-gray-400 pt-2 border-t border-gray-100">
+              <div className="text-xs text-gray-600 pt-2 border-t border-gray-100">
                 {stage.key === 'pending' && createdAt && (
                   <span>Logged: {formatDate(createdAt)}</span>
                 )}
