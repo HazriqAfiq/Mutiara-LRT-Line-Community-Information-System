@@ -1,8 +1,8 @@
 # Mutiara Line Update: Backend API
 
-Laravel 12 REST API with MySQL and Sanctum tokens. It currently contains login,
-registration and user account management plus the Community Feedback and Business Disruption Reporting module
-(CB01 to CB07).
+Laravel 12 REST API with MySQL and Sanctum tokens. It contains login, registration
+and user account management, the Community Feedback and Business Disruption Reporting
+module (CB01 to CB07), announcements, road closures, map data and feedback reports.
 
 ## Setup
 
@@ -22,6 +22,16 @@ Edit `DB_USERNAME` and `DB_PASSWORD` in `.env` before migrating if yours differ.
 
 Photos can be up to 5 MB. Set `upload_max_filesize` to at least `5M` and
 `post_max_size` to at least `8M` in `php.ini`. The PHP default for uploads is 2 MB.
+
+### Updating a database that you already use
+
+These commands add the newer tables and their sample data. Your existing accounts
+and feedback stay the same.
+
+```bash
+php artisan migrate
+php artisan db:seed --class=ProjectInformationSeeder
+```
 
 ## Tests
 
@@ -50,6 +60,34 @@ Submit feedback as `multipart/form-data` when it has a photo. The fields are
 `feedbackType` (`complaint` or `business`), `title`, `location`, `description` and
 `photo` (optional). Complaints also need `complaintCategory`. Business reports also
 need `businessName` and `disruptionType`.
+
+## Project information endpoints
+
+Visitors can read these without an account. Changes need an admin token.
+
+| Method | Endpoint | Access |
+|---|---|---|
+| GET | `/api/announcements` | Public. Published only, admins also get drafts and archived |
+| GET | `/api/announcements/{id}` | Public. Published only, admins can open any |
+| POST | `/api/announcements` | Admin |
+| PUT | `/api/announcements/{id}` | Admin |
+| DELETE | `/api/announcements/{id}` | Admin |
+| GET | `/api/road-closures` | Public. Active first, then scheduled, then completed |
+| GET | `/api/road-closures/{id}` | Public |
+| POST | `/api/road-closures` | Admin |
+| PUT | `/api/road-closures/{id}` | Admin |
+| DELETE | `/api/road-closures/{id}` | Admin |
+| GET | `/api/stations` | Public |
+| GET | `/api/construction-zones` | Public |
+| GET | `/api/map/route` | Public. The line as `[latitude, longitude]` pairs |
+
+## Feedback report endpoints
+
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | `/api/admin/reports` | Admin. Fields: `title` and `notes`. The API does the counting |
+| GET | `/api/admin/reports` | Admin |
+| GET | `/api/admin/reports/{id}` | Admin |
 
 ## Accounts
 

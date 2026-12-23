@@ -2,7 +2,7 @@
  * services/dashboardService.js
  *
  * Computes live metric statistics for both Registered User and Administrator dashboards.
- * All calculations pull directly from shared persistent service stores:
+ * All calculations use live data from the Laravel API, through:
  *   - feedbackService
  *   - announcementService
  *   - roadClosureService

@@ -2,9 +2,7 @@
  * services/api.js
  *
  * Centralised Axios instance for the Laravel REST API (Part B).
- *
- * authService uses it already. The other services still use mock data
- * until their module moves to the API.
+ * Every other service sends its requests through it.
  *
  * The VITE_API_BASE_URL environment variable is read from .env
  * (see .env.example at the project root).

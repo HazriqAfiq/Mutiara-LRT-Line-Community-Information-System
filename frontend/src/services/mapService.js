@@ -1,39 +1,27 @@
 /**
  * services/mapService.js
  *
- * Dedicated service layer providing geographic data for the Penang LRT
- * Mutiara Line interactive construction & traffic information map.
+ * Geographic data for the Penang LRT Mutiara Line interactive construction and
+ * traffic information map, through the Laravel API.
  *
- * Part A (Current):
- *   - Serves verified station coordinates, gazetted alignment polyline, and
- *     active construction zones from mocks/mapLocations.
- *   - Integrates live road closure records via the shared roadClosureService.
- *
- * Part B (Future Laravel Integration):
- *   - Seamlessly switch these functions to Axios endpoints:
- *     GET /api/stations
- *     GET /api/construction-zones
- *     GET /api/map/locations
- *     GET /api/road-closures (already wired through roadClosureService)
+ *   GET /api/stations
+ *   GET /api/construction-zones
+ *   GET /api/map/route
+ *   GET /api/road-closures (through roadClosureService)
  */
-import {
-  MOCK_STATIONS,
-  MOCK_CONSTRUCTION_ZONES,
-  MUTIARA_LINE_POLYLINE,
-} from '../mocks/mapLocations';
+import api from './api';
 import { getRoadClosures } from './roadClosureService';
-
-const delay = (ms = 250) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Fetch all planned and gazetted stations along the LRT Mutiara Line.
  * @returns {Promise<{ data: Array }>}
  */
 export async function getStations() {
-  await delay(180);
+  const response = await api.get('/stations');
   return {
-    data: MOCK_STATIONS.map((station) => ({
+    data: response.data.data.map((station) => ({
       ...station,
+      id: `st-${station.id}`,
       type: 'station',
     })),
   };
@@ -44,11 +32,13 @@ export async function getStations() {
  * @returns {Promise<{ data: Array }>}
  */
 export async function getConstructionZones() {
-  await delay(180);
+  const response = await api.get('/construction-zones');
   return {
-    data: MOCK_CONSTRUCTION_ZONES.map((zone) => ({
+    data: response.data.data.map((zone) => ({
       ...zone,
+      id: `cz-${zone.id}`,
       type: 'construction_zone',
+      safetyNotice: zone.safety_notice,
     })),
   };
 }
@@ -122,8 +112,6 @@ export async function getMapLocations() {
  * @returns {Promise<{ data: Array<[number, number]> }>}
  */
 export async function getRoutePolyline() {
-  await delay(100);
-  return {
-    data: MUTIARA_LINE_POLYLINE,
-  };
+  const response = await api.get('/map/route');
+  return response.data;
 }

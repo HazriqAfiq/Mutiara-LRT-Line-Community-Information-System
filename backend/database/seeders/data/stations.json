@@ -1,0 +1,171 @@
+[
+    {
+        "name": "Silicon Island Depot & Terminal",
+        "code": "ST01",
+        "latitude": 5.275,
+        "longitude": 100.278,
+        "zone": "Zone 1: Southern Gateway & Airport",
+        "location": "Silicon Island, Southern Reclamation",
+        "description": "Southern terminal hub with primary maintenance depot and stabling yards.",
+        "status": "Gazetted Alignment",
+        "interchange": "Primary LRT Depot & Bus Feeder Terminal"
+    },
+    {
+        "name": "Permatang Damar Laut",
+        "code": "ST02",
+        "latitude": 5.2865,
+        "longitude": 100.2755,
+        "zone": "Zone 1: Southern Gateway & Airport",
+        "location": "Jalan Permatang Damar Laut, Bayan Lepas",
+        "description": "Elevated station serving local residential communities and southern coastal fisheries.",
+        "status": "Gazetted Alignment"
+    },
+    {
+        "name": "Penang International Airport (PIA)",
+        "code": "ST03",
+        "latitude": 5.2972,
+        "longitude": 100.277,
+        "zone": "Zone 1: Southern Gateway & Airport",
+        "location": "Penang International Airport, Bayan Lepas",
+        "description": "Direct pedestrian linkway into PIA departure and arrival concourses.",
+        "status": "Gazetted Alignment",
+        "interchange": "Direct Airport Terminal Link & Park-and-Ride"
+    },
+    {
+        "name": "Sungai Tiram",
+        "code": "ST04",
+        "latitude": 5.309,
+        "longitude": 100.283,
+        "zone": "Zone 1: Southern Gateway & Airport",
+        "location": "Jalan Sultan Azlan Shah, Sungai Tiram",
+        "description": "Elevated island platform serving commercial zones and airport transit traffic.",
+        "status": "Gazetted Alignment"
+    },
+    {
+        "name": "Bayan Lepas Free Industrial Zone",
+        "code": "ST05",
+        "latitude": 5.318,
+        "longitude": 100.2885,
+        "zone": "Zone 2: Industrial & University Corridor",
+        "location": "Phase 1-4 Free Industrial Zone, Bayan Lepas",
+        "description": "High-capacity station serving multinational semiconductor facilities and over 60,000 workers.",
+        "status": "Gazetted Alignment",
+        "interchange": "Corporate Shuttle Hub & Last-Mile Feeder"
+    },
+    {
+        "name": "Bayan Baru Central",
+        "code": "ST06",
+        "latitude": 5.3285,
+        "longitude": 100.2865,
+        "zone": "Zone 2: Industrial & University Corridor",
+        "location": "Jalan Mahsuri / Jalan Mayang Pasir, Bayan Baru",
+        "description": "Central suburban township station serving Sunshine Square and Bayan Baru business centre.",
+        "status": "Gazetted Alignment"
+    },
+    {
+        "name": "SPICE Arena / Bukit Jambul",
+        "code": "ST07",
+        "latitude": 5.334,
+        "longitude": 100.2825,
+        "zone": "Zone 2: Industrial & University Corridor",
+        "location": "Setia SPICE Arena, Jalan Tun Dr Awang",
+        "description": "Direct access to Subterranean Penang International Convention and Exhibition Centre.",
+        "status": "Gazetted Alignment",
+        "interchange": "Convention Centre Skywalk"
+    },
+    {
+        "name": "Sungai Nibong Interstate Terminal",
+        "code": "ST08",
+        "latitude": 5.344,
+        "longitude": 100.2975,
+        "zone": "Zone 2: Industrial & University Corridor",
+        "location": "Sungai Nibong Express Bus Terminal",
+        "description": "Multimodal transfer connecting island LRT passengers to Peninsular interstate express coaches.",
+        "status": "Gazetted Alignment",
+        "interchange": "Interstate Express Bus Hub & Park-and-Ride"
+    },
+    {
+        "name": "Universiti Sains Malaysia (USM)",
+        "code": "ST09",
+        "latitude": 5.3585,
+        "longitude": 100.3015,
+        "zone": "Zone 2: Industrial & University Corridor",
+        "location": "Jalan Sungai Dua / USM Gelugor Campus Gate",
+        "description": "Dedicated student and staff terminal serving over 30,000 campus population.",
+        "status": "Gazetted Alignment",
+        "interchange": "USM Campus Shuttle Connection"
+    },
+    {
+        "name": "Gelugor Gateway",
+        "code": "ST10",
+        "latitude": 5.373,
+        "longitude": 100.308,
+        "zone": "Zone 3: Heritage & George Town Core",
+        "location": "Jalan Sultan Azlan Shah / Gelugor Roundabout",
+        "description": "Serves the mature Gelugor township and connections to Penang Bridge toll plaza.",
+        "status": "Gazetted Alignment"
+    },
+    {
+        "name": "Bandar Sri Pinang",
+        "code": "ST11",
+        "latitude": 5.395,
+        "longitude": 100.324,
+        "zone": "Zone 3: Heritage & George Town Core",
+        "location": "Lebuh Sungai Pinang, Jelutong Coastal Belt",
+        "description": "Waterfront station serving coastal high-density residential developments.",
+        "status": "Gazetted Alignment"
+    },
+    {
+        "name": "Sungai Pinang",
+        "code": "ST12",
+        "latitude": 5.4045,
+        "longitude": 100.327,
+        "zone": "Zone 3: Heritage & George Town Core",
+        "location": "Jalan Sungai Pinang / Jalan Patani",
+        "description": "Urban gateway station connecting heritage communities and local municipal offices.",
+        "status": "Gazetted Alignment"
+    },
+    {
+        "name": "KOMTAR Central Interchange",
+        "code": "ST13",
+        "latitude": 5.4145,
+        "longitude": 100.3305,
+        "zone": "Zone 3: Heritage & George Town Core",
+        "location": "Jalan Dr Lim Chwee Leong / KOMTAR, George Town",
+        "description": "The primary central island transit hub with seamless connection to Rapid Penang main terminal and civic centre.",
+        "status": "Gazetted Alignment",
+        "interchange": "Island Primary Transit Interchange (Rapid Penang, Pedestrian Malls)"
+    },
+    {
+        "name": "Macallum Urban Gateway",
+        "code": "ST14",
+        "latitude": 5.408,
+        "longitude": 100.334,
+        "zone": "Zone 3: Heritage & George Town Core",
+        "location": "Gat Lebuh Macallum, George Town",
+        "description": "High-density urban neighbourhood station prior to the sea-crossing viaduct transition.",
+        "status": "Gazetted Alignment"
+    },
+    {
+        "name": "Penang Strait Cross-Channel Viaduct",
+        "code": "ST15",
+        "latitude": 5.403,
+        "longitude": 100.349,
+        "zone": "Zone 4: Sea-Crossing & Mainland Gateway",
+        "location": "Penang Strait (Channel Midpoint Alignment)",
+        "description": "Scenic elevated cross-channel sea viaduct connecting Penang Island to Seberang Perai.",
+        "status": "Proposed Sea Viaduct Link",
+        "interchange": "Cross-Strait Fixed Rail Link"
+    },
+    {
+        "name": "Penang Sentral (Butterworth)",
+        "code": "ST16",
+        "latitude": 5.397,
+        "longitude": 100.3665,
+        "zone": "Zone 4: Sea-Crossing & Mainland Gateway",
+        "location": "Penang Sentral Transportation Hub, Butterworth",
+        "description": "Mainland intermodal terminal connecting to KTMB ETS, Komuter Northern Sector, and ferry docks.",
+        "status": "Gazetted Alignment",
+        "interchange": "KTM ETS, KTM Komuter, Penang Ferry, Mainland Bus Terminal"
+    }
+]
