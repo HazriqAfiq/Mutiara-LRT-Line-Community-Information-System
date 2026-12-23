@@ -4,14 +4,15 @@
  *
  * Detailed complaint status and administrator response tracking page.
  * Features:
+ *   - Pop-up notification after a successful submission
  *   - Shows "Access Restricted" when the API refuses feedback of another user
  *   - Reference number, category, location, full description, and image attachment preview
  *   - Multi-stage visual timeline (Pending -> In Progress -> Resolved)
  *   - "Responses & Updates" section showing official responses
  *   - Navigation: "Back to My Feedback" and "Submit Another Feedback"
  */
-import { useState, useEffect } from 'react';
-import { useParams, Link, useLocation } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   PlusCircle,
@@ -35,13 +36,17 @@ import { formatDate } from '../../utils/dateUtils';
 import StatusBadge from '../../components/common/StatusBadge';
 import FeedbackTimeline from '../../components/common/FeedbackTimeline';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
+import SuccessToast from '../../components/common/SuccessToast';
 
 export default function FeedbackDetailsPage() {
   const { id } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
 
   // If redirected from successful submission
   const justSubmitted = location.state?.submittedSuccess || false;
+  const [toastOpen, setToastOpen] = useState(justSubmitted);
+  const closeToast = useCallback(() => setToastOpen(false), []);
 
   const [feedback, setFeedback] = useState(null);
   const [loading, setLoading]   = useState(true);
@@ -93,8 +98,30 @@ export default function FeedbackDetailsPage() {
     };
   }, [id]);
 
+  // Only once the saved ticket has loaded
+  const showToast = toastOpen && !loading && !accessDenied && !error && Boolean(feedback);
+
+  // Forget the submission once it is shown, so a page refresh does not show it again
+  useEffect(() => {
+    if (showToast && justSubmitted) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [showToast, justSubmitted, navigate, location.pathname]);
+
   return (
     <div className="min-h-screen pt-28 sm:pt-32 pb-16" style={{ backgroundColor: 'var(--color-bg)' }}>
+      <SuccessToast
+        isOpen={showToast}
+        title={feedback?.feedbackType === 'business' ? 'Business report submitted' : 'Complaint submitted'}
+        onClose={closeToast}
+      >
+        <p>
+          Your reference number is{' '}
+          <span className="font-mono font-bold">{feedback?.reference_number}</span>. You can follow its
+          status on this page.
+        </p>
+      </SuccessToast>
+
       <div className="container max-w-4xl mx-auto px-4">
         {/* Navigation Breadcrumb */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
@@ -113,21 +140,6 @@ export default function FeedbackDetailsPage() {
             <PlusCircle size={14} /> Submit Another Feedback
           </Link>
         </div>
-
-        {/* Just Submitted Success Banner: only once the saved ticket has loaded */}
-        {justSubmitted && !loading && !accessDenied && !error && feedback && (
-          <div className="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start gap-3 shadow-sm">
-            <CheckCircle2 size={20} className="text-emerald-600 mt-0.5 flex-shrink-0" />
-            <div className="text-xs sm:text-sm text-emerald-900 leading-relaxed">
-              <p className="font-bold">Feedback Ticket Successfully Logged!</p>
-              <p>
-                Your report has been queued under reference{' '}
-                <span className="font-mono font-bold">{feedback.reference_number}</span>. Our project
-                community liaison team will review the issue and initiate on-site assessment.
-              </p>
-            </div>
-          </div>
-        )}
 
         {/* Loading State */}
         {loading && (
