@@ -13,7 +13,8 @@
  *   - Generates unique sequential reference number (FB-XXXX)
  *   - On success: navigates to /my-feedback/:id with success notification
  */
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { Navigate, useNavigate, Link } from 'react-router-dom';
 import {
   Send,
@@ -126,6 +127,7 @@ export default function SubmitFeedbackPage() {
   const [errors, setErrors]           = useState({});
   const [submitting, setSubmitting]   = useState(false);
   const [generalError, setGeneralError] = useState(null);
+  const generalErrorRef = useRef(null);
 
   // Handle image upload and validation (SupportingPhoto.uploadPhoto)
   const handleImageChange = (e) => {
@@ -262,9 +264,14 @@ export default function SubmitFeedbackPage() {
       if (photo) serverErrors.image = photo[0];
       setErrors((prev) => ({ ...prev, ...serverErrors }));
       focusFirstError(serverErrors);
-      setGeneralError(
-        err.response?.data?.message || 'Failed to submit feedback. Please try again.'
+      flushSync(() =>
+        setGeneralError(err.response?.data?.message || 'Failed to submit feedback. Please try again.')
       );
+      // Pressing Enter in a field near the top also submits, so bring the message into view.
+      // Errors for a specific field have already moved the user to that field.
+      if (Object.keys(serverErrors).length === 0) {
+        generalErrorRef.current?.scrollIntoView({ block: 'center' });
+      }
     } finally {
       setSubmitting(false);
     }
@@ -571,7 +578,7 @@ export default function SubmitFeedbackPage() {
               </label>
 
               {!imagePreview ? (
-                <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-dashed border-gray-300 rounded-xl hover:border-teal-400 transition-colors bg-gray-50/50">
+                <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-dashed border-gray-300 rounded-xl hover:border-teal-400 has-[:focus-visible]:border-teal-600 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-600 has-[:focus-visible]:ring-offset-2 transition-colors bg-gray-50/50">
                   <div className="space-y-1 text-center">
                     <UploadCloud className="mx-auto h-10 w-10 text-gray-400" />
                     <div className="flex justify-center text-xs text-gray-600">
@@ -633,6 +640,7 @@ export default function SubmitFeedbackPage() {
 
             {generalError && (
               <div
+                ref={generalErrorRef}
                 role="alert"
                 className="p-3 rounded-md bg-red-50 border border-red-200 text-xs text-red-700 font-medium flex items-center gap-2"
               >
@@ -641,8 +649,8 @@ export default function SubmitFeedbackPage() {
               </div>
             )}
 
-            {/* Action Buttons */}
-            <div className="pt-4 border-t border-gray-100 flex items-center justify-between gap-4">
+            {/* Action Buttons: stacked on small screens */}
+            <div className="pt-4 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
               <Link to="/my-feedback" className="btn btn-ghost text-xs text-gray-500 hover:text-gray-800">
                 Cancel
               </Link>

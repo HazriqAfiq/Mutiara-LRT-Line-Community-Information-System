@@ -114,15 +114,15 @@ export default function FeedbackDetailsPage() {
           </Link>
         </div>
 
-        {/* Just Submitted Success Banner */}
-        {justSubmitted && (
+        {/* Just Submitted Success Banner: only once the saved ticket has loaded */}
+        {justSubmitted && !loading && !accessDenied && !error && feedback && (
           <div className="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start gap-3 shadow-sm">
             <CheckCircle2 size={20} className="text-emerald-600 mt-0.5 flex-shrink-0" />
             <div className="text-xs sm:text-sm text-emerald-900 leading-relaxed">
               <p className="font-bold">Feedback Ticket Successfully Logged!</p>
               <p>
                 Your report has been queued under reference{' '}
-                <span className="font-mono font-bold">{feedback?.reference_number}</span>. Our project
+                <span className="font-mono font-bold">{feedback.reference_number}</span>. Our project
                 community liaison team will review the issue and initiate on-site assessment.
               </p>
             </div>
