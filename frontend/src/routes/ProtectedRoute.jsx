@@ -4,7 +4,7 @@
  * Guards routes that require authentication or a specific role.
  *
  * How it works:
- * 1. If the auth session is still loading (reading localStorage), show a spinner.
+ * 1. If the auth session is still loading (fetching GET /api/user), show a spinner.
  * 2. If the user is NOT logged in, redirect to /login.
  * 3. If a required role is specified and the user doesn't have it,
  *    redirect to /unauthorized.
@@ -25,7 +25,7 @@ export default function ProtectedRoute({ children, requiredRole }) {
   const { user, loading, isAuthenticated } = useAuth();
   const location = useLocation();
 
-  // Wait for session to be read from localStorage
+  // Wait for Sanctum session check (GET /api/user)
   if (loading) {
     return <LoadingSpinner message="Checking session..." />;
   }

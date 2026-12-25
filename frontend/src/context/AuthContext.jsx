@@ -3,22 +3,15 @@
  *
  * Provides authentication state and actions to the entire application.
  *
- * What this does:
- * - Holds the current user object (or null if not logged in).
- * - Exposes login(), register(), logout(), and updateUser() actions.
- * - Reads persisted session from localStorage on startup.
- * - Provides helper booleans: isAuthenticated, isAdmin.
- *
- * Usage in any component:
- *   import { useAuth } from '../context/AuthContext';
- *   const { user, login, logout, isAdmin, updateUser } = useAuth();
+ * Restores the HTTP-only Sanctum session via GET /api/user on mount and
+ * keeps guest pages usable when unauthenticated (401).
  */
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import {
   login as loginService,
   register as registerService,
   logout as logoutService,
-  getCurrentUser,
+  fetchCurrentUser,
 } from '../services/authService';
 
 const AuthContext = createContext(null);
@@ -27,11 +20,39 @@ export function AuthProvider({ children }) {
   const [user, setUser]       = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Restore session from localStorage on first mount
   useEffect(() => {
-    const stored = getCurrentUser();
-    setUser(stored);
-    setLoading(false);
+    let active = true;
+
+    async function restoreSession() {
+      try {
+        const currentUser = await fetchCurrentUser();
+        if (active) {
+          setUser(currentUser);
+        }
+      } catch {
+        if (active) {
+          setUser(null);
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    restoreSession();
+
+    const handleUnauthorized = () => {
+      if (active) {
+        setUser(null);
+      }
+    };
+    window.addEventListener('mutiara:unauthorized', handleUnauthorized);
+
+    return () => {
+      active = false;
+      window.removeEventListener('mutiara:unauthorized', handleUnauthorized);
+    };
   }, []);
 
   /**
@@ -54,14 +75,19 @@ export function AuthProvider({ children }) {
   }, []);
 
   /**
-   * Log out — clears state and localStorage session.
+   * Log out — clears state and invalidates backend session.
    */
   const logout = useCallback(async () => {
     try {
       sessionStorage.setItem('mutiara_logging_out', 'true');
-    } catch {}
-    await logoutService();
-    setUser(null);
+    } catch {
+      // Ignore sessionStorage errors
+    }
+    try {
+      await logoutService();
+    } finally {
+      setUser(null);
+    }
   }, []);
 
   /**

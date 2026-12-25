@@ -82,6 +82,10 @@ export default function FeedbackDetailsPage() {
       } catch (err) {
         if (isMounted) {
           console.error('Error loading feedback:', err);
+          if (err.response?.status === 403) {
+            setAccessDenied(true);
+            return;
+          }
           setError(
             err.response?.status === 404
               ? 'Complaint ticket not found. It may have been archived or removed.'
@@ -311,6 +315,7 @@ export default function FeedbackDetailsPage() {
                     status={feedback.status}
                     createdAt={feedback.created_at}
                     updatedAt={feedback.updated_at}
+                    statusHistories={feedback.status_histories}
                   />
                 </div>
               </div>

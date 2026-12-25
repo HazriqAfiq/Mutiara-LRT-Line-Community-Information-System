@@ -41,8 +41,25 @@ const ORDER = {
   resolved: 3,
 };
 
-export default function FeedbackTimeline({ status = 'pending', createdAt, updatedAt }) {
+export default function FeedbackTimeline({
+  status = 'pending',
+  createdAt,
+  updatedAt,
+  statusHistories = [],
+}) {
   const currentStep = ORDER[status] || 1;
+
+  const getStageTimestamp = (stageKey) => {
+    if (Array.isArray(statusHistories) && statusHistories.length > 0) {
+      const matches = statusHistories.filter((h) => h.to_status === stageKey);
+      if (matches.length > 0) {
+        return matches[matches.length - 1].changed_at;
+      }
+    }
+    if (stageKey === 'pending' && createdAt) return createdAt;
+    if (stageKey === status && status !== 'pending' && updatedAt) return updatedAt;
+    return null;
+  };
 
   return (
     <div className="py-4">
@@ -51,6 +68,7 @@ export default function FeedbackTimeline({ status = 'pending', createdAt, update
           const isCompleted = currentStep > stage.stepNumber;
           const isCurrent   = currentStep === stage.stepNumber;
           const isUpcoming  = currentStep < stage.stepNumber;
+          const stageTime   = getStageTimestamp(stage.key);
 
           return (
             <div
@@ -94,11 +112,13 @@ export default function FeedbackTimeline({ status = 'pending', createdAt, update
 
               {/* Timestamp cues */}
               <div className="text-[11px] text-gray-400 pt-2 border-t border-gray-100">
-                {stage.key === 'pending' && createdAt && (
-                  <span>Logged: {formatDate(createdAt)}</span>
+                {stage.key === 'pending' && stageTime && (
+                  <span>Logged: {formatDate(stageTime)}</span>
                 )}
-                {stage.key === status && status !== 'pending' && updatedAt && (
-                  <span>Updated: {formatDate(updatedAt)}</span>
+                {stage.key !== 'pending' && stageTime && !isUpcoming && (
+                  <span>
+                    {stage.key === 'resolved' ? 'Resolved' : 'Updated'}: {formatDate(stageTime)}
+                  </span>
                 )}
                 {isUpcoming && <span>Pending previous steps</span>}
               </div>

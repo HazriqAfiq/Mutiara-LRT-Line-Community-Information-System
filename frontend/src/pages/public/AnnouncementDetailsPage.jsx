@@ -273,6 +273,51 @@ export default function AnnouncementDetailsPage() {
                 </div>
               )}
 
+              {/* Construction Progress Breakdown */}
+              {(announcement.phase ||
+                announcement.milestone ||
+                (announcement.progress_percentage !== null &&
+                  announcement.progress_percentage !== undefined)) && (
+                <div
+                  className="mt-5 p-4 rounded-xl border space-y-2.5"
+                  style={{
+                    backgroundColor: 'rgba(18, 55, 91, 0.03)',
+                    borderColor: 'var(--color-gray-200)',
+                  }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {announcement.phase && (
+                        <span className="font-bold text-[#12375B]">{announcement.phase}</span>
+                      )}
+                      {announcement.phase && announcement.milestone && (
+                        <span className="text-gray-300">•</span>
+                      )}
+                      {announcement.milestone && (
+                        <span className="text-gray-700 font-medium">{announcement.milestone}</span>
+                      )}
+                    </div>
+                    {announcement.progress_percentage !== null &&
+                      announcement.progress_percentage !== undefined && (
+                        <span className="font-bold text-teal-700">
+                          {announcement.progress_percentage}% Complete
+                        </span>
+                      )}
+                  </div>
+                  {announcement.progress_percentage !== null &&
+                    announcement.progress_percentage !== undefined && (
+                      <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-teal-600 rounded-full transition-all"
+                          style={{
+                            width: `${Math.min(100, Math.max(0, Number(announcement.progress_percentage)))}%`,
+                          }}
+                        />
+                      </div>
+                    )}
+                </div>
+              )}
+
               {/* Inquiries / Feedback Callout */}
               <div
                 className="mt-8 p-5 rounded-xl border flex items-start gap-3"

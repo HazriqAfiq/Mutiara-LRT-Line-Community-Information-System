@@ -194,8 +194,7 @@ export default function SubmitFeedbackPage() {
           disruptionType: formData.disruptionType,
           location: formData.location,
           description: formData.description,
-          attachment_url: imagePreview || null,
-          user_id: user?.id,
+          attachment: imageFile || null,
         });
       } else {
         // Calls UML specialized method: ConstructionComplaint.reportComplaint()
@@ -204,8 +203,7 @@ export default function SubmitFeedbackPage() {
           complaintCategory: formData.complaintCategory,
           location: formData.location,
           description: formData.description,
-          attachment_url: imagePreview || null,
-          user_id: user?.id,
+          attachment: imageFile || null,
         });
       }
 
@@ -221,8 +219,21 @@ export default function SubmitFeedbackPage() {
       });
     } catch (err) {
       console.error('Submission failed:', err);
+      const apiErrors = err.response?.data?.errors;
+      if (apiErrors) {
+        setErrors((prev) => ({
+          ...prev,
+          ...(apiErrors.title ? { title: apiErrors.title[0] } : {}),
+          ...(apiErrors.location ? { location: apiErrors.location[0] } : {}),
+          ...(apiErrors.description ? { description: apiErrors.description[0] } : {}),
+          ...(apiErrors.businessName ? { businessName: apiErrors.businessName[0] } : {}),
+          ...(apiErrors.disruptionType ? { disruptionType: apiErrors.disruptionType[0] } : {}),
+          ...(apiErrors.complaintCategory ? { complaintCategory: apiErrors.complaintCategory[0] } : {}),
+          ...(apiErrors.attachment ? { image: apiErrors.attachment[0] } : {}),
+        }));
+      }
       setGeneralError(
-        err.response?.data?.message || 'Failed to submit feedback. Please try again.'
+        err.userMessage || err.response?.data?.message || 'Failed to submit feedback. Please try again.'
       );
     } finally {
       setSubmitting(false);

@@ -101,6 +101,7 @@ export default function RegisterPage() {
         phone: formData.phone,
         communityType: formData.communityType,
         password: formData.password,
+        password_confirmation: formData.confirmPassword,
       });
 
       // Navigate to login with success message & prefilled email
@@ -119,6 +120,8 @@ export default function RegisterPage() {
         setErrors((prev) => ({ ...prev, email: apiErrors.email[0] }));
       } else if (apiErrors?.phone) {
         setErrors((prev) => ({ ...prev, phone: apiErrors.phone[0] }));
+      } else if (apiErrors?.password) {
+        setErrors((prev) => ({ ...prev, password: apiErrors.password[0] }));
       } else {
         setGeneralError(
           err.response?.data?.message || 'Unable to register account. Please try again.'

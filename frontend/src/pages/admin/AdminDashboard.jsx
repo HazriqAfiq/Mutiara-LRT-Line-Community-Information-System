@@ -38,7 +38,7 @@ import {
   PieChart as PieChartIcon,
   TrendingUp,
 } from 'lucide-react';
-import { generateReport, getReports, exportReportCSV } from '../../services/reportService';
+import { generateReport, getReports, viewReport, exportReportCSV } from '../../services/reportService';
 import {
   ResponsiveContainer,
   PieChart,
@@ -53,7 +53,6 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { getAdminDashboardStats } from '../../services/dashboardService';
-import { getUsers } from '../../services/userService';
 import { formatDate } from '../../utils/dateUtils';
 import DashboardStatCard from '../../components/common/DashboardStatCard';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -66,15 +65,15 @@ const PIE_COLORS = {
 };
 
 export default function AdminDashboard() {
-  const [stats, setStats]     = useState(null);
-  const [usersMap, setUsersMap] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError]     = useState(null);
+  const [stats, setStats]         = useState(null);
+  const [savedReports, setSavedReports] = useState([]);
+  const [loading, setLoading]     = useState(true);
+  const [error, setError]         = useState(null);
 
   // FeedbackReport state (UML: FeedbackReport.generateReport & viewReport)
-  const [currentReport, setCurrentReport]     = useState(null);
+  const [currentReport, setCurrentReport]       = useState(null);
   const [generatingReport, setGeneratingReport] = useState(false);
-  const [showReportModal, setShowReportModal] = useState(false);
+  const [showReportModal, setShowReportModal]   = useState(false);
 
   const handleGenerateReport = async () => {
     setGeneratingReport(true);
@@ -83,11 +82,22 @@ export default function AdminDashboard() {
         title: `LRT Mutiara Line Community Grievance Audit Snapshot`,
       });
       setCurrentReport(res.data);
+      setSavedReports((prev) => [res.data, ...prev.filter((r) => r.reportId !== res.data.reportId)]);
       setShowReportModal(true);
     } catch (err) {
       console.error('Failed to generate report:', err);
     } finally {
       setGeneratingReport(false);
+    }
+  };
+
+  const handleViewSavedReport = async (reportId) => {
+    try {
+      const res = await viewReport(reportId);
+      setCurrentReport(res.data);
+      setShowReportModal(true);
+    } catch (err) {
+      console.error('Failed to load saved report:', err);
     }
   };
 
@@ -98,20 +108,14 @@ export default function AdminDashboard() {
       setLoading(true);
       setError(null);
       try {
-        const [statsRes, usersRes] = await Promise.all([
+        const [statsRes, reportsRes] = await Promise.all([
           getAdminDashboardStats(),
-          getUsers(),
+          getReports().catch(() => ({ data: [] })),
         ]);
 
         if (isMounted) {
           setStats(statsRes.data);
-
-          // Build a quick ID-to-Name map for "Submitted By" lookups
-          const map = {};
-          usersRes.data.forEach((u) => {
-            map[u.id] = u.name;
-          });
-          setUsersMap(map);
+          setSavedReports(Array.isArray(reportsRes.data) ? reportsRes.data : []);
         }
       } catch (err) {
         if (isMounted) {
@@ -456,7 +460,7 @@ export default function AdminDashboard() {
                         {item.category}
                       </td>
                       <td className="px-5 py-3.5 text-gray-700">
-                        {usersMap[item.user_id] || `User #${item.user_id}`}
+                        {item.user?.name || (item.user_id ? `User #${item.user_id}` : 'Deleted User')}
                       </td>
                       <td className="px-5 py-3.5 text-gray-500 whitespace-nowrap">
                         {formatDate(item.created_at)}
@@ -479,7 +483,115 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {/* Section E: Recent Announcements Overview */}
+          {/* Section E: Monthly Trends & Saved Report Snapshots */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-6 card bg-white p-5 rounded-lg border border-gray-200 shadow-xs flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <div className="flex items-center gap-2">
+                    <TrendingUp size={16} className="text-teal-600" />
+                    <h3 className="text-sm font-bold text-gray-900">
+                      Monthly Submission & Resolution Trend
+                    </h3>
+                  </div>
+                  <span className="text-xs font-bold text-emerald-700">
+                    {stats.resolutionRate ?? 0}% Resolved
+                  </span>
+                </div>
+                <p className="text-xs text-gray-500 mb-4">
+                  Complaints logged and resolved per calendar month (MYT)
+                </p>
+              </div>
+
+              {Array.isArray(stats.monthlyTrends) && stats.monthlyTrends.length > 0 ? (
+                <div className="h-56 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={stats.monthlyTrends}
+                      margin={{ top: 10, right: 10, left: -20, bottom: 5 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F3F4F6" />
+                      <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#6B7280' }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#6B7280' }} />
+                      <RechartsTooltip contentStyle={{ borderRadius: '8px', fontSize: '12px' }} />
+                      <Legend wrapperStyle={{ fontSize: '11px' }} />
+                      <Bar dataKey="total" name="Total Logged" fill="#12375B" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="resolved" name="Resolved" fill="#10B981" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <div className="py-12 text-center text-xs text-gray-400">
+                  No monthly submission records yet.
+                </div>
+              )}
+            </div>
+
+            <div className="lg:col-span-6 card bg-white p-5 rounded-lg border border-gray-200 shadow-xs flex flex-col justify-between">
+              <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
+                <div>
+                  <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+                    <FileCheck2 size={16} className="text-emerald-600" />
+                    Saved Audit Report Snapshots
+                  </h3>
+                  <p className="text-xs text-gray-500">
+                    Immutable historical snapshots with CSV export
+                  </p>
+                </div>
+                <span className="text-xs font-semibold text-gray-500">
+                  {savedReports.length} saved
+                </span>
+              </div>
+
+              {savedReports.length === 0 ? (
+                <div className="py-10 text-center text-xs text-gray-400">
+                  No report snapshots generated yet. Click &ldquo;Generate Report&rdquo; above to archive a snapshot.
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                  {savedReports.slice(0, 6).map((rep) => (
+                    <div
+                      key={rep.reportId}
+                      className="p-3 rounded-xl border border-gray-100 bg-gray-50/60 hover:bg-white hover:border-teal-200 transition-colors flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
+                            {rep.reportId}
+                          </span>
+                          <span className="text-xs font-bold text-gray-900 truncate">
+                            {rep.title}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-gray-500 mt-0.5">
+                          {rep.totalFeedback} total • {rep.resolvedFeedback} resolved ({rep.resolutionRate}%) • {formatDate(rep.generatedDate)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleViewSavedReport(rep.reportId)}
+                          className="btn btn-outline btn-xs text-[11px] py-1 px-2"
+                        >
+                          View
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => exportReportCSV(rep)}
+                          className="btn btn-ghost btn-xs text-[11px] py-1 px-2 text-teal-700"
+                          title="Download CSV"
+                        >
+                          <Download size={12} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Section F: Recent Announcements Overview */}
           <div className="card bg-white rounded-lg border border-gray-200 shadow-xs p-5">
             <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-4">
               <div>

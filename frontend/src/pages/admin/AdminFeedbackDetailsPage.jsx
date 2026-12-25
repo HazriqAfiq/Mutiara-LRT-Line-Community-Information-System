@@ -13,6 +13,7 @@
  */
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import {
   getFeedback,
   updateFeedbackStatus,
@@ -98,7 +99,12 @@ export default function AdminFeedbackDetailsPage() {
           setUserTicketCount(countRes.count);
         } catch (uErr) {
           console.warn('Resident profile not found:', uErr);
+          if (fbData.user) {
+            setComplainant(fbData.user);
+          }
         }
+      } else if (fbData.user) {
+        setComplainant(fbData.user);
       }
     } catch (err) {
       console.error('Failed to load feedback details:', err);
@@ -118,13 +124,9 @@ export default function AdminFeedbackDetailsPage() {
     setUpdatingStatus(true);
     setBannerNotice(null);
     try {
-      await updateFeedbackStatus(id, newStatus);
-      setFeedback((prev) => ({
-        ...prev,
-        status: newStatus,
-        updated_at: new Date().toISOString(),
-      }));
-      setTargetStatus(newStatus);
+      const updatedFeedback = await updateFeedbackStatus(id, newStatus);
+      setFeedback(updatedFeedback.data);
+      setTargetStatus(updatedFeedback.data.status);
       setBannerNotice({
         type: 'success',
         text: `Complaint status updated to "${newStatus.replace('_', ' ').toUpperCase()}".`,
@@ -133,7 +135,7 @@ export default function AdminFeedbackDetailsPage() {
       console.error('Failed to update status:', err);
       setBannerNotice({
         type: 'error',
-        text: 'Failed to update complaint status. Please try again.',
+        text: err.userMessage || err.response?.data?.message || 'Failed to update complaint status. Please try again.',
       });
     } finally {
       setUpdatingStatus(false);
@@ -149,18 +151,11 @@ export default function AdminFeedbackDetailsPage() {
     setBannerNotice(null);
 
     try {
-      const adminIdentity = {
-        id: currentAdmin?.id || 1,
-        name: currentAdmin?.name || 'Community Liaison Officer',
-      };
-
-      // 1. Post the response with actionTaken
-      await addFeedbackResponse(id, responseMsg.trim(), adminIdentity, actionTakenMsg.trim());
-
-      // 2. If status was changed in the dropdown during reply
-      if (targetStatus && targetStatus !== feedback.status) {
-        await updateFeedbackStatus(id, targetStatus);
-      }
+      // Atomic single request saving message, actionTaken, optional targetStatus, and history
+      await addFeedbackResponse(id, responseMsg.trim(), {
+        actionTaken: actionTakenMsg.trim(),
+        status: targetStatus && targetStatus !== feedback.status ? targetStatus : undefined,
+      });
 
       setResponseMsg('');
       setActionTakenMsg('');
@@ -169,13 +164,13 @@ export default function AdminFeedbackDetailsPage() {
         text: 'Official liaison response posted and logged to ticket.',
       });
 
-      // Reload updated thread and timestamps
+      // Reload updated thread and status timeline
       await loadData();
     } catch (err) {
       console.error('Failed to post response:', err);
       setBannerNotice({
         type: 'error',
-        text: 'Could not post response. Please check connection.',
+        text: err.userMessage || err.response?.data?.message || 'Could not post response. Please check connection.',
       });
     } finally {
       setSubmittingReply(false);
@@ -412,6 +407,7 @@ export default function AdminFeedbackDetailsPage() {
               status={feedback.status}
               createdAt={feedback.created_at || feedback.submittedDate}
               updatedAt={feedback.updated_at}
+              statusHistories={feedback.status_histories}
             />
           </div>
 

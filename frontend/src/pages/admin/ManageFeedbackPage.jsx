@@ -28,7 +28,6 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { getAllFeedback } from '../../services/feedbackService';
-import { getUsers } from '../../services/userService';
 import { formatDate } from '../../utils/dateUtils';
 import SearchBar from '../../components/common/SearchBar';
 import FilterSelect from '../../components/common/FilterSelect';
@@ -55,57 +54,49 @@ const STATUS_OPTIONS = [
 
 export default function ManageFeedbackPage() {
   const [feedbacks, setFeedbacks] = useState([]);
-  const [userMap, setUserMap]     = useState({});
+  const [countsMeta, setCountsMeta] = useState({
+    total: 0,
+    pending: 0,
+    in_progress: 0,
+    resolved: 0,
+  });
   const [loading, setLoading]     = useState(true);
   const [error, setError]         = useState(null);
 
-  const [search, setSearch]     = useState('');
-  const [category, setCategory] = useState('');
-  const [status, setStatus]     = useState('');
+  const [search, setSearch]       = useState('');
+  const [category, setCategory]   = useState('');
+  const [status, setStatus]       = useState('');
+  const [locationFilter, setLocationFilter] = useState('');
+  const [dateFrom, setDateFrom]   = useState('');
+  const [dateTo, setDateTo]       = useState('');
 
   const fetchData = async () => {
     setLoading(true);
     setError(null);
     try {
-      const [fbRes, usersRes] = await Promise.all([
-        getAllFeedback(),
-        getUsers(),
-      ]);
-
-      const map = {};
-      usersRes.data.forEach((u) => {
-        map[u.id] = u;
+      const fbRes = await getAllFeedback({
+        search: search.trim() || undefined,
+        category: category || undefined,
+        status: status || undefined,
+        location: locationFilter.trim() || undefined,
+        date_from: dateFrom || undefined,
+        date_to: dateTo || undefined,
+        with_meta: true,
       });
-      setUserMap(map);
 
-      let list = fbRes.data;
+      const list = Array.isArray(fbRes.data) ? fbRes.data : [];
+      setFeedbacks(list);
 
-      // Filter locally for fast search across title, ref no, user name, and location
-      if (search.trim()) {
-        const q = search.trim().toLowerCase();
-        list = list.filter((item) => {
-          const userName = map[item.user_id]?.name?.toLowerCase() || '';
-          const userEmail = map[item.user_id]?.email?.toLowerCase() || '';
-          return (
-            item.title.toLowerCase().includes(q) ||
-            item.reference_number.toLowerCase().includes(q) ||
-            item.location.toLowerCase().includes(q) ||
-            item.description.toLowerCase().includes(q) ||
-            userName.includes(q) ||
-            userEmail.includes(q)
-          );
+      if (fbRes.meta) {
+        setCountsMeta(fbRes.meta);
+      } else {
+        setCountsMeta({
+          total: list.length,
+          pending: list.filter((f) => f.status === 'pending').length,
+          in_progress: list.filter((f) => f.status === 'in_progress').length,
+          resolved: list.filter((f) => f.status === 'resolved').length,
         });
       }
-
-      if (category) {
-        list = list.filter((item) => item.category === category);
-      }
-
-      if (status) {
-        list = list.filter((item) => item.status === status);
-      }
-
-      setFeedbacks(list);
     } catch (err) {
       console.error('Failed to load feedback tickets:', err);
       setError('Unable to load complaints list. Please try again.');
@@ -119,21 +110,24 @@ export default function ManageFeedbackPage() {
       fetchData();
     }, 200);
     return () => clearTimeout(timer);
-  }, [search, category, status]);
+  }, [search, category, status, locationFilter, dateFrom, dateTo]);
 
   const handleResetFilters = () => {
     setSearch('');
     setCategory('');
     setStatus('');
+    setLocationFilter('');
+    setDateFrom('');
+    setDateTo('');
   };
 
-  const hasActiveFilters = Boolean(search || category || status);
+  const hasActiveFilters = Boolean(search || category || status || locationFilter || dateFrom || dateTo);
 
-  // Compute overall counts across full dataset
-  const totalCount      = feedbacks.length;
-  const pendingCount    = feedbacks.filter((f) => f.status === 'pending').length;
-  const inProgressCount = feedbacks.filter((f) => f.status === 'in_progress').length;
-  const resolvedCount   = feedbacks.filter((f) => f.status === 'resolved').length;
+  // Overall counts returned directly by Laravel meta summary
+  const totalCount      = countsMeta.total;
+  const pendingCount    = countsMeta.pending;
+  const inProgressCount = countsMeta.in_progress;
+  const resolvedCount   = countsMeta.resolved;
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6">
@@ -253,6 +247,43 @@ export default function ManageFeedbackPage() {
           </div>
         </div>
 
+        {/* Discreet location & date range filter row */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center mt-3 pt-3 border-t border-gray-100">
+          <div className="md:col-span-6 relative">
+            <MapPin size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            <input
+              type="text"
+              value={locationFilter}
+              onChange={(e) => setLocationFilter(e.target.value)}
+              placeholder="Filter by corridor or location..."
+              aria-label="Filter by location"
+              className="form-input pl-8 text-xs py-1.5"
+            />
+          </div>
+          <div className="md:col-span-3 flex items-center gap-2">
+            <Calendar size={14} className="text-gray-400 flex-shrink-0" />
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              aria-label="Submitted from date"
+              title="From date"
+              className="form-input text-xs py-1.5"
+            />
+          </div>
+          <div className="md:col-span-3 flex items-center gap-2">
+            <span className="text-xs text-gray-400 flex-shrink-0">to</span>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              aria-label="Submitted to date"
+              title="To date"
+              className="form-input text-xs py-1.5"
+            />
+          </div>
+        </div>
+
         {/* Results counter */}
         {!loading && !error && (
           <div className="flex items-center justify-between text-xs text-gray-500 mt-3 pt-3 border-t border-gray-100">
@@ -312,7 +343,7 @@ export default function ManageFeedbackPage() {
               </thead>
               <tbody className="divide-y divide-gray-100 text-xs">
                 {feedbacks.map((item) => {
-                  const complainant = userMap[item.user_id];
+                  const complainant = item.user;
                   return (
                     <tr
                       key={item.id}

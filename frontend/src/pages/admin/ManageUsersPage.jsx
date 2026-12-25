@@ -175,7 +175,7 @@ export default function ManageUsersPage() {
       console.error('Failed to update user status:', err);
       setSuccessBanner({
         type: 'error',
-        text: 'Failed to update account status. Please try again.',
+        text: err?.response?.data?.message || 'Failed to update account status. Please try again.',
       });
     } finally {
       setIsUpdatingStatus(false);
@@ -212,7 +212,7 @@ export default function ManageUsersPage() {
       console.error('Failed to assign role:', err);
       setSuccessBanner({
         type: 'error',
-        text: 'Failed to assign role. Please try again.',
+        text: err?.response?.data?.message || 'Failed to assign role. Please try again.',
       });
     } finally {
       setIsUpdatingRole(false);

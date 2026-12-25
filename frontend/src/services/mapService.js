@@ -1,39 +1,24 @@
 /**
  * services/mapService.js
  *
- * Dedicated service layer providing geographic data for the Penang LRT
- * Mutiara Line interactive construction & traffic information map.
- *
- * Part A (Current):
- *   - Serves verified station coordinates, gazetted alignment polyline, and
- *     active construction zones from mocks/mapLocations.
- *   - Integrates live road closure records via the shared roadClosureService.
- *
- * Part B (Future Laravel Integration):
- *   - Seamlessly switch these functions to Axios endpoints:
- *     GET /api/stations
- *     GET /api/construction-zones
- *     GET /api/map/locations
- *     GET /api/road-closures (already wired through roadClosureService)
+ * Geographic data service for stations, construction zones, closure markers,
+ * and the gazetted LRT Mutiara Line polyline.
  */
-import {
-  MOCK_STATIONS,
-  MOCK_CONSTRUCTION_ZONES,
-  MUTIARA_LINE_POLYLINE,
-} from '../mocks/mapLocations';
+import api from './api';
 import { getRoadClosures } from './roadClosureService';
-
-const delay = (ms = 250) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Fetch all planned and gazetted stations along the LRT Mutiara Line.
  * @returns {Promise<{ data: Array }>}
  */
 export async function getStations() {
-  await delay(180);
+  const response = await api.get('/stations');
+  const rows = Array.isArray(response.data) ? response.data : [];
   return {
-    data: MOCK_STATIONS.map((station) => ({
+    data: rows.map((station) => ({
       ...station,
+      latitude: Number(station.latitude),
+      longitude: Number(station.longitude),
       type: 'station',
     })),
   };
@@ -44,18 +29,21 @@ export async function getStations() {
  * @returns {Promise<{ data: Array }>}
  */
 export async function getConstructionZones() {
-  await delay(180);
+  const response = await api.get('/construction-zones');
+  const rows = Array.isArray(response.data) ? response.data : [];
   return {
-    data: MOCK_CONSTRUCTION_ZONES.map((zone) => ({
+    data: rows.map((zone) => ({
       ...zone,
+      latitude: Number(zone.latitude),
+      longitude: Number(zone.longitude),
       type: 'construction_zone',
     })),
   };
 }
 
 /**
- * Fetch road closure markers directly from the existing roadClosureService.
- * Excludes records without valid coordinates to preserve backward compatibility.
+ * Fetch road closure markers derived directly from road_closures records.
+ * Keeps closures without valid numeric coordinates off the map.
  *
  * @returns {Promise<{ data: Array }>}
  */
@@ -63,16 +51,19 @@ export async function getRoadClosureMarkers() {
   const response = await getRoadClosures();
   const rawList = response?.data || [];
 
-  // Filter only records that have valid numeric geographic coordinates
   const validClosures = rawList
     .filter((closure) => {
       const lat = Number(closure.latitude);
       const lng = Number(closure.longitude);
       return (
+        closure.latitude !== null &&
+        closure.longitude !== null &&
         closure.latitude !== undefined &&
         closure.longitude !== undefined &&
-        !isNaN(lat) &&
-        !isNaN(lng) &&
+        closure.latitude !== '' &&
+        closure.longitude !== '' &&
+        !Number.isNaN(lat) &&
+        !Number.isNaN(lng) &&
         lat !== 0 &&
         lng !== 0
       );
@@ -102,18 +93,14 @@ export async function getRoadClosureMarkers() {
  * @returns {Promise<{ data: Array }>}
  */
 export async function getMapLocations() {
-  const [stationsRes, constructionRes, closuresRes] = await Promise.all([
-    getStations(),
-    getConstructionZones(),
-    getRoadClosureMarkers(),
-  ]);
-
+  const response = await api.get('/map/locations');
+  const rows = Array.isArray(response.data) ? response.data : [];
   return {
-    data: [
-      ...stationsRes.data,
-      ...constructionRes.data,
-      ...closuresRes.data,
-    ],
+    data: rows.map((item) => ({
+      ...item,
+      latitude: Number(item.latitude),
+      longitude: Number(item.longitude),
+    })),
   };
 }
 
@@ -122,8 +109,8 @@ export async function getMapLocations() {
  * @returns {Promise<{ data: Array<[number, number]> }>}
  */
 export async function getRoutePolyline() {
-  await delay(100);
+  const response = await api.get('/map/polyline');
   return {
-    data: MUTIARA_LINE_POLYLINE,
+    data: Array.isArray(response.data) ? response.data : [],
   };
 }

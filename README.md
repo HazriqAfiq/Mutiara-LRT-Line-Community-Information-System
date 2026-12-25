@@ -1,9 +1,10 @@
 # Penang LRT Mutiara Line – Community Information & Feedback Platform
 
-[![React](https://img.shields.io/badge/React-18-blue.svg)](https://reactjs.org/)
-[![Vite](https://img.shields.io/badge/Vite-6-purple.svg)](https://vitejs.dev/)
+[![React](https://img.shields.io/badge/React-19-blue.svg)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-8-purple.svg)](https://vite.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-v4-38B2AC.svg)](https://tailwindcss.com/)
-[![License](https://img.shields.io/badge/License-Academic%20Simulation-yellow.svg)]()
+[![Laravel](https://img.shields.io/badge/Laravel-13-red.svg)](https://laravel.com/)
+[![MariaDB](https://img.shields.io/badge/MariaDB-10.11-003545.svg)](https://mariadb.org/)
 
 > **CMT322 Web Engineering & Technologies**  
 > School of Computer Sciences, Universiti Sains Malaysia (USM)
@@ -12,96 +13,182 @@
 
 ## 📌 Project Overview
 
-The **Penang LRT Mutiara Line Community Information & Feedback Platform** is a specialized web application engineered to bridge communication between project authorities (MRT Corp, Penang State Government, contractors) and the local communities affected by the ongoing LRT construction works.
+The **Penang LRT Mutiara Line Community Information & Feedback Platform** bridges communication between project authorities and local communities impacted by Penang LRT Mutiara Line construction works.
 
 The platform provides:
-1. **Public Transit & Civil Work Information**: Real-time construction announcements, station progress milestones, and traffic diversion/detour advisories.
-2. **Community Feedback & Complaint System**: Secure resident registration, issue lodging (noise, safety, business/road access) with photographic evidence, and live multi-stage lifecycle tracking.
-3. **Administrator & Liaison Portal**: High-level KPI analytics with Recharts, content management for announcements/road closures, resident complaint investigation, and user account governance.
+1. **Public Transit & Civil Work Information**: Construction progress announcements (with phase, milestone, and completion %), station corridors, interactive alignment map (Leaflet), and road closure / detour advisories.
+2. **Community Feedback & Complaint System**: Resident registration and stateful Sanctum cookie authentication, complaint & commercial business disruption lodging with private supporting photo uploads, official responses, and live status timeline tracking.
+3. **Administrator & Liaison Portal**: Dynamic KPI dashboard charts & monthly trends (Recharts), content management (`announcements`, `road_closures`), atomic complaint investigation responses & status history, user directory governance, and immutable audit report snapshots (`REP-XXXX`) with CSV export.
+
+> **Framework & Port Decisions:**
+> - **Laravel 13 (`laravel/framework ^13.17`)** is used in `backend/` instead of the originally proposed Laravel 11 because Composer's security-advisory audit blocks `11.x` installs and PHP `8.3+` / XAMPP MariaDB `10.11` are fully supported on Laravel 13.
+> - **Local API Port (`8001` vs `8000`):** On this machine port `8000` is occupied by an unrelated local app (`ReClo`), so local `.env` / `.env.example` / CORS defaults on this workspace can run cleanly on `http://localhost:8001` (or `http://localhost:8000` on a machine where `8000` is free — keep `APP_URL`, `VITE_API_BASE_URL`, `FRONTEND_URL`, and `SANCTUM_STATEFUL_DOMAINS` aligned on the exact same `localhost` hostname).
 
 ---
 
-## 🏗️ Architecture & Development Roadmap
+## 🏗️ Architecture & Repository Structure
 
-This project is developed in two systematic parts:
+- **Frontend (`frontend/`)**: React 19 + Vite 8 + Tailwind CSS v4 + Axios SPA with stateful HTTP-only cookie authentication (`withCredentials` + `withXSRFToken`).
+- **Backend (`backend/`)**: Laravel 13 + Sanctum SPA cookie authentication + XAMPP MariaDB persistence (`mutiara_lrt_db` for development, isolated `mutiara_lrt_test` for PHPUnit feature tests).
+- **Architecture Plan & ERD**: Full screen-to-API table, Mermaid ERD, sample payloads, and implementation checklist live in [PART_B_PLAN.md](docs/PART_B_PLAN.md).
 
-- **PART A (Current)**: High-fidelity React single-page frontend powered by a centralized, persistent mock service architecture (`localStorage`). All CRUD operations across public visitors, residents, and administrators operate synchronously and seamlessly.
-- **PART B (Upcoming)**: Laravel 11 RESTful API backend connected to MySQL database with Laravel Sanctum authentication.
-
-```
-Mutiara LRT Line Community System/
-├── frontend/                     # PART A: React 18 + Vite Frontend
-│   ├── src/
-│   │   ├── components/           # Reusable UI components & layouts
-│   │   ├── context/              # AuthContext session state
-│   │   ├── mocks/                # Academic seed datasets
-│   │   ├── pages/
-│   │   │   ├── public/           # Home, Announcements, Road Closures
-│   │   │   ├── auth/             # Login, Register
-│   │   │   ├── user/             # Resident Dashboard, Submit Feedback, Profile
-│   │   │   └── admin/            # Admin Dashboard, CRUD Management, Users
-│   │   ├── routes/               # AppRoutes & ProtectedRoute (RBAC)
-│   │   └── services/             # Simulated persistent API services
-│   ├── package.json
-│   └── vite.config.js
-└── backend/                      # PART B: Laravel 11 REST API (Reserved)
+```text
+Mutiara-LRT-Line-Community-Information-System/
+├── backend/                      # Laravel 13 REST API + Sanctum + MariaDB migrations/seeders
+│   ├── app/
+│   │   ├── Http/Controllers/Api/ # Auth, User, Announcement, RoadClosure, Map, Feedback, Dashboard, Report
+│   │   ├── Http/Middleware/      # EnsureUserIsActive, EnsureUserIsAdmin
+│   │   ├── Http/Requests/        # Validation Form Requests (incl. photo upload & paired coords)
+│   │   ├── Http/Resources/       # Canonical JSON API Resources
+│   │   ├── Models/               # Eloquent models & relationships
+│   │   └── Policies/             # FeedbackPolicy & SupportingPhotoPolicy
+│   ├── database/
+│   │   ├── migrations/           # MariaDB schema (users, roles, announcements, road_closures, map, feedback, reports)
+│   │   └── seeders/              # Repeatable non-destructive baseline MariaDB seeders
+│   ├── routes/api.php            # 39 API endpoints (sanctum stateful SPA)
+│   └── tests/Feature/            # PHPUnit tests targeting mutiara_lrt_test
+├── docs/PART_B_PLAN.md           # Part B design plan, Screen-to-API matrix & Mermaid ERD
+└── frontend/                     # React 19 + Vite 8 + Tailwind CSS v4 SPA
+    ├── src/
+    │   ├── context/AuthContext.jsx
+    │   ├── pages/                # public/, auth/, user/, admin/
+    │   ├── routes/               # AppRoutes, ProtectedRoute
+    │   └── services/             # Axios API client & domain service adapters
+    └── .env.example
 ```
 
 ---
 
-## 👥 Stakeholder & Role-Based Access Control (RBAC)
+## 👥 API Endpoints Summary
 
-The system supports 3 primary system roles:
-
-| System Role | Target Stakeholders | Primary Access Privileges |
+| Domain | Endpoints | Access |
 | :--- | :--- | :--- |
-| **Public Visitor** | Commuters, Road Users, General Inquirers, Emergency Services | Browse home portal, view construction notices, search active road closures & detour routes without login. |
-| **Registered User** | Local Residents, Commercial Business Owners | Access personal dashboard (`/dashboard`), lodge complaints with photo attachments, track resolution timeline, view liaison replies. |
-| **Administrator** | System Administrators, Project Liaison Officers | Complete administrative oversight (`/admin/dashboard`), manage notices/road closures, investigate complaints, post official replies, manage user accounts. |
+| **Sanctum / Auth** | `GET /sanctum/csrf-cookie`, `POST /api/login` (rate-limited), `POST /api/register`, `POST /api/logout`, `GET /api/user`, `PUT /api/user/profile` | Public / `auth:sanctum` + `active` |
+| **Admin Users** | `GET /api/users`, `GET /api/users/{id}`, `PUT /api/users/{id}`, `PATCH /api/users/{id}/role`, `DELETE /api/users/{id}`, `GET /api/users/{id}/feedback-count` | Admin |
+| **Notices & Closures** | `GET/POST/PUT/DELETE /api/announcements(/{id})`, `GET/POST/PUT/DELETE /api/road-closures(/{id})` | Public read (published) / Admin write |
+| **Interactive Map** | `GET /api/stations`, `GET /api/construction-zones`, `GET /api/map/locations`, `GET /api/map/polyline` | Public |
+| **Feedback & Photos** | `GET /api/my-feedback`, `POST /api/feedback`, `GET /api/feedback/{id}`, `GET /api/feedback/{id}/responses`, `GET /api/supporting-photos/{photoId}` | Owner or Admin |
+| **Admin Triage & Reports** | `GET /api/feedback`, `POST /api/feedback/{id}/responses`, `PATCH /api/feedback/{id}/status`, `PUT /api/feedback-responses/{responseId}`, `GET /api/dashboard`, `GET /api/admin/dashboard`, `GET/POST /api/reports`, `GET /api/reports/{reportId}` | User (`dashboard`) / Admin |
 
 ---
 
-## 🔑 Demo Credentials (Part A Simulation)
+## 🔑 Local Demo Accounts (Development Only)
 
-To facilitate immediate evaluation, pre-seeded accounts are available with one-click demo autofill on the login page:
+Passwords are read from local `.env` variables during development seeding (`DEMO_ADMIN_PASSWORD`, `DEMO_USER_PASSWORD`, `DEMO_LEGACY_USER_PASSWORD` in `backend/.env` only; never commit `.env`). Default `.env.example` demo setup uses:
 
-| Account Type | Email | Password | Access Route |
+| Role | Email | Default Local Password | Route |
 | :--- | :--- | :--- | :--- |
-| **Administrator** | `admin@demo.test` | `Demo12345!` | `/admin/dashboard` |
-| **Resident User** | `user@demo.test` | `Demo12345!` | `/dashboard` |
+| **Administrator** | `admin@demo.test` | Configured in `backend/.env` (`DEMO_ADMIN_PASSWORD`) | `/admin/dashboard` |
+| **Resident / Business User** | `user@demo.test` | Configured in `backend/.env` (`DEMO_USER_PASSWORD`) | `/dashboard` |
+| **Community User** | `norzahira@example.com` / `weiming@example.com` | Configured in `backend/.env` (`DEMO_LEGACY_USER_PASSWORD`) | `/dashboard` |
 
 ---
 
-## 🚀 Getting Started Locally
+## 🚀 Windows PowerShell Setup Guide (Clean Checkout)
 
-### Prerequisites
-- [Node.js](https://nodejs.org/) (version 18 or newer)
-- npm or yarn
+### 1. Prerequisites
+- **XAMPP** (MariaDB `10.11+` / MySQL + PHP `8.3+` with `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`)
+- **Composer** (`2.7+`)
+- **Node.js** (`18+` / `24+`) & **npm**
 
-### Installation & Execution
-```bash
-# 1. Clone repository
-git clone https://github.com/HazriqAfiq/Mutiara-LRT-Line-Community-Information-System.git
-cd Mutiara-LRT-Line-Community-Information-System
+### 2. Start XAMPP MariaDB & Create Databases
+Start **MySQL** in the **XAMPP Control Panel** (optionally start **Apache** if you want phpMyAdmin at `http://localhost/phpmyadmin`). Verify or create both schemas in phpMyAdmin SQL tab or MariaDB CLI:
 
-# 2. Enter frontend directory
-cd frontend
+```sql
+CREATE DATABASE IF NOT EXISTS `mutiara_lrt_db`
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-# 3. Install dependencies
-npm install
-
-# 4. Start Vite development server
-npm run dev
+CREATE DATABASE IF NOT EXISTS `mutiara_lrt_test`
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-Visit **`http://localhost:5173`** (or the port indicated in your console) in your browser.
+*(Never serve this repository directly through Apache `htdocs`; run Laravel Artisan and Vite in dedicated terminals so routes, cookies, and HMR behave identically across teammates.)*
 
-### Production Build
-```bash
+### 3. Configure Backend (`backend/`)
+From the repository root in PowerShell:
+
+```powershell
+cd backend
+composer install
+Copy-Item .env.example .env
+php artisan key:generate
+```
+
+Edit `backend\.env` and verify:
+- `APP_URL=http://localhost:8001` (or `http://localhost:8000` if port `8000` is free)
+- `FRONTEND_URL=http://localhost:5173`
+- `SANCTUM_STATEFUL_DOMAINS=localhost:5173`
+- `DB_CONNECTION=mariadb`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_DATABASE=mutiara_lrt_db`
+- `DB_USERNAME` / `DB_PASSWORD` matching your local XAMPP MariaDB account (prefer a dedicated DB user over root)
+- Local `DEMO_ADMIN_PASSWORD`, `DEMO_USER_PASSWORD`, `DEMO_LEGACY_USER_PASSWORD` for baseline seeding
+- Leave `SESSION_DOMAIN` unset (`# SESSION_DOMAIN=null`) for host-only `localhost` cookies
+
+Check database connection, apply migrations, and seed the baseline dataset (`4` users, `4` announcements, `3` road closures, `10` feedback records, `4` responses, `16` stations, `4` construction zones, `16` route polyline points):
+
+```powershell
+php artisan migrate --seed
+php artisan migrate:status
+```
+
+### 4. Configure Frontend (`frontend/`)
+Open or switch to `frontend/`:
+
+```powershell
+cd ..\frontend
+npm install
+Copy-Item .env.example .env
+```
+
+Verify `frontend\.env` points at your Laravel port:
+
+```env
+VITE_API_BASE_URL=http://localhost:8001/api
+```
+
+### 5. Run Both Servers (Two Separate PowerShell Terminals)
+
+**Terminal 1 — Laravel API (`localhost:8001`):**
+```powershell
+cd backend
+php artisan serve --host=localhost --port=8001
+```
+
+**Terminal 2 — Vite React SPA (`localhost:5173`):**
+```powershell
+cd frontend
+npm run dev -- --host localhost --port 5173
+```
+
+Open **`http://localhost:5173`** in Chrome or Edge. Always use `localhost` (not mixed `127.0.0.1` vs `localhost`) so browser session & XSRF cookies align cleanly.
+
+---
+
+## ✅ Running Verification Checks
+
+```powershell
+# Backend isolated MariaDB feature tests (uses mutiara_lrt_test, never mutiara_lrt_db)
+cd backend
+php artisan test
+php artisan route:list --path=api
+php artisan migrate:status
+
+# Frontend lint & production bundle
+cd ..\frontend
+npm run lint
 npm run build
 ```
 
 ---
 
+## 🛠️ Troubleshooting (Windows & XAMPP)
+
+- **Port `8000` Already in Use:** Check `Get-NetTCPConnection -LocalPort 8000`. If another service uses `8000`, run Artisan on `--port=8001` and keep `APP_URL=http://localhost:8001` in `backend\.env` and `VITE_API_BASE_URL=http://localhost:8001/api` in `frontend\.env`.
+- **Multiple PHP Versions on PATH:** Run `where.exe php`, `php -v`, and `php --ini` in PowerShell. Ensure XAMPP's PHP (with `extension=pdo_mysql` and `extension=fileinfo` enabled) and Composer agree, and check `upload_max_filesize` / `post_max_size` >= `5M` (`40M` default in XAMPP).
+- **Windows Path Length (`260` char `MAX_PATH`) during `composer install`:** Clone into a short path (e.g., `C:\Projects\mutiara-lrt`) or enable Windows LongPaths so deep test-runner archives (`phpunit/phpunit`, `mockery/mockery`) unpack without missing files.
+- **419 CSRF Token Mismatch / Cookie Errors:** Ensure both apps use the exact same `localhost` hostname (`http://localhost:5173` and `http://localhost:8001`), `SESSION_DOMAIN` is unset/empty, `SANCTUM_STATEFUL_DOMAINS=localhost:5173`, and `FRONTEND_URL=http://localhost:5173` in `backend\.env`. Clear site cookies and hard reload.
+- **Photo Upload Fails (`413` / `422`):** Supporting evidence accepts `.jpg`, `.jpeg`, `.png`, `.webp` up to `5 MiB`. Ensure `backend\storage\app\private\feedback_photos` is writable and XAMPP `php.ini` allows >= `5M` uploads.
+
+---
+
 ## ⚖️ Academic Disclaimer
-*This web application is an academic simulation project developed strictly for the fulfillment of **CMT322 Web Engineering & Technologies** at Universiti Sains Malaysia. All project data, announcements, road closure notices, and liaison personnel are simulated for educational evaluation purposes and are not affiliated with any actual public transit operator.*
+*This web application is an academic simulation project developed strictly for **CMT322 Web Engineering & Technologies** at Universiti Sains Malaysia. All project data, announcements, road closure notices, and liaison personnel are simulated for educational evaluation.*

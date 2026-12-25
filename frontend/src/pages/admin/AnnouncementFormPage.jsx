@@ -22,6 +22,8 @@ import {
   MapPin,
   Calendar,
   Eye,
+  UploadCloud,
+  X,
 } from 'lucide-react';
 import {
   getAnnouncement,
@@ -52,16 +54,31 @@ export default function AnnouncementFormPage() {
     title: '',
     category: 'Construction Progress',
     location: '',
-    description: '',
     start_date: '',
     end_date: '',
+    phase: '',
+    milestone: '',
+    progress_percentage: '',
+    description: '',
     status: 'published',
   });
 
+  const [imageFile, setImageFile]         = useState(null);
+  const [imagePreview, setImagePreview]   = useState(null);
+  const [hasExistingUpload, setHasExistingUpload] = useState(false);
+  const [removeImage, setRemoveImage]     = useState(false);
   const [loadingInitial, setLoadingInitial] = useState(isEditMode);
   const [submitting, setSubmitting]         = useState(false);
   const [errors, setErrors]                 = useState({});
   const [generalError, setGeneralError]     = useState(null);
+
+  useEffect(() => {
+    return () => {
+      if (imagePreview && imagePreview.startsWith('blob:')) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview]);
 
   // Load existing announcement if in edit mode
   useEffect(() => {
@@ -80,8 +97,17 @@ export default function AnnouncementFormPage() {
             description: data.description || '',
             start_date: data.start_date || '',
             end_date: data.end_date || '',
+            phase: data.phase || '',
+            milestone: data.milestone || '',
+            progress_percentage:
+              data.progress_percentage !== null && data.progress_percentage !== undefined
+                ? String(data.progress_percentage)
+                : '',
             status: data.status || 'published',
           });
+          setImagePreview(data.image_url || null);
+          setHasExistingUpload(Boolean(data.has_uploaded_image));
+          setRemoveImage(false);
         }
       } catch (err) {
         if (isMounted) {
@@ -128,8 +154,52 @@ export default function AnnouncementFormPage() {
       }
     }
 
+    if (formData.progress_percentage !== '') {
+      const pct = Number(formData.progress_percentage);
+      if (!Number.isInteger(pct) || pct < 0 || pct > 100) {
+        newErrors.progress_percentage = 'Progress percentage must be a whole number between 0 and 100.';
+      }
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
+  };
+
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!validTypes.includes(file.type)) {
+      setErrors((prev) => ({ ...prev, image: 'Only JPG, PNG, or WebP images are permitted.' }));
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setErrors((prev) => ({ ...prev, image: 'Image size exceeds 5 MB limit.' }));
+      return;
+    }
+
+    if (imagePreview && imagePreview.startsWith('blob:')) {
+      URL.revokeObjectURL(imagePreview);
+    }
+
+    setErrors((prev) => ({ ...prev, image: null }));
+    setImageFile(file);
+    setRemoveImage(false);
+    setImagePreview(URL.createObjectURL(file));
+  };
+
+  const handleRemoveImage = () => {
+    if (imagePreview && imagePreview.startsWith('blob:')) {
+      URL.revokeObjectURL(imagePreview);
+    }
+    setImageFile(null);
+    setImagePreview(null);
+    if (hasExistingUpload) {
+      setRemoveImage(true);
+    }
+    setErrors((prev) => ({ ...prev, image: null }));
   };
 
   const handleSubmit = async (e) => {
@@ -147,7 +217,15 @@ export default function AnnouncementFormPage() {
         description: formData.description.trim(),
         start_date: formData.start_date || null,
         end_date: formData.end_date || null,
+        phase: formData.category === 'Construction Progress' ? (formData.phase.trim() || null) : null,
+        milestone: formData.category === 'Construction Progress' ? (formData.milestone.trim() || null) : null,
+        progress_percentage:
+          formData.category === 'Construction Progress' && formData.progress_percentage !== ''
+            ? Number(formData.progress_percentage)
+            : null,
         status: formData.status,
+        ...(imageFile ? { image: imageFile } : {}),
+        ...(removeImage && !imageFile ? { remove_image: true } : {}),
       };
 
       if (isEditMode) {
@@ -165,7 +243,13 @@ export default function AnnouncementFormPage() {
       }
     } catch (err) {
       console.error('Save failed:', err);
-      setGeneralError(err.response?.data?.message || 'Failed to save announcement. Please check form inputs.');
+      const apiErrors = err.response?.data?.errors;
+      if (apiErrors?.image) {
+        setErrors((prev) => ({ ...prev, image: apiErrors.image[0] }));
+      }
+      setGeneralError(
+        err.userMessage || err.response?.data?.message || 'Failed to save announcement. Please check form inputs.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -391,6 +475,64 @@ export default function AnnouncementFormPage() {
             </div>
           </div>
 
+          {/* Optional Part A Construction Progress metadata */}
+          {formData.category === 'Construction Progress' && (
+            <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 space-y-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-gray-700">
+                Construction Progress Tracking <span className="text-xs text-gray-400 font-normal lowercase">(optional)</span>
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label htmlFor="ann-phase" className="block text-xs font-semibold text-gray-700 mb-1">
+                    Project Phase
+                  </label>
+                  <input
+                    id="ann-phase"
+                    type="text"
+                    value={formData.phase}
+                    onChange={(e) => setFormData({ ...formData, phase: e.target.value })}
+                    className="form-input text-xs"
+                    placeholder="e.g. Phase 1 - Viaduct Piling"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="ann-milestone" className="block text-xs font-semibold text-gray-700 mb-1">
+                    Current Milestone
+                  </label>
+                  <input
+                    id="ann-milestone"
+                    type="text"
+                    value={formData.milestone}
+                    onChange={(e) => setFormData({ ...formData, milestone: e.target.value })}
+                    className="form-input text-xs"
+                    placeholder="e.g. Bored Piling & Pier Caps"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="ann-progress" className="block text-xs font-semibold text-gray-700 mb-1">
+                    Completion (%)
+                  </label>
+                  <input
+                    id="ann-progress"
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={formData.progress_percentage}
+                    onChange={(e) => {
+                      setFormData({ ...formData, progress_percentage: e.target.value });
+                      if (errors.progress_percentage) setErrors({ ...errors, progress_percentage: null });
+                    }}
+                    className={`form-input text-xs ${errors.progress_percentage ? 'border-red-500 ring-1 ring-red-500' : ''}`}
+                    placeholder="0 - 100"
+                  />
+                  {errors.progress_percentage && (
+                    <p className="mt-1 text-xs text-red-600 font-medium">{errors.progress_percentage}</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Description */}
           <div>
             <label
@@ -412,6 +554,58 @@ export default function AnnouncementFormPage() {
             />
             {errors.description && (
               <p className="mt-1 text-xs text-red-600 font-medium">{errors.description}</p>
+            )}
+          </div>
+
+          {/* Notice Photo Upload */}
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
+              Announcement Cover Image{' '}
+              <span className="text-xs text-gray-400 font-normal lowercase">(optional • jpg, png, webp • max 5 mb)</span>
+            </label>
+
+            {imagePreview ? (
+              <div className="relative inline-block p-2 bg-gray-50 border border-gray-200 rounded-xl">
+                <img
+                  src={imagePreview}
+                  alt="Announcement cover preview"
+                  className="max-h-48 w-auto object-cover rounded-lg"
+                />
+                <button
+                  type="button"
+                  onClick={handleRemoveImage}
+                  className="absolute top-3.5 right-3.5 p-1.5 rounded-full bg-red-600 text-white hover:bg-red-700 shadow-sm transition-colors"
+                  title="Remove image"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ) : (
+              <label
+                htmlFor="ann-image-upload"
+                className={`flex flex-col items-center justify-center gap-2 p-6 border-2 border-dashed rounded-xl cursor-pointer transition-colors bg-gray-50/70 hover:bg-teal-50/40 ${
+                  errors.image ? 'border-red-400' : 'border-gray-300 hover:border-teal-500'
+                }`}
+              >
+                <UploadCloud size={22} className="text-teal-600" />
+                <span className="text-xs font-semibold text-gray-700">
+                  Click to upload an announcement photo
+                </span>
+                <span className="text-[11px] text-gray-400">
+                  Leave empty to use default category image
+                </span>
+                <input
+                  id="ann-image-upload"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleImageChange}
+                  className="hidden"
+                />
+              </label>
+            )}
+
+            {errors.image && (
+              <p className="mt-1 text-xs text-red-600 font-medium">{errors.image}</p>
             )}
           </div>
 
