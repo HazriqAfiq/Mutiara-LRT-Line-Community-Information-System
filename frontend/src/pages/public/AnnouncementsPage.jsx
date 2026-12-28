@@ -4,8 +4,10 @@
  *
  * Public listing of published construction announcements with
  * real-time search (by title, description, location) and category filter.
+ * The navbar search opens this page as /announcements?search=...
  */
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Tag, RefreshCw } from 'lucide-react';
 import { getAnnouncements } from '../../services/announcementService';
 import PageHeader from '../../components/common/PageHeader';
@@ -24,12 +26,21 @@ const CATEGORY_OPTIONS = [
 ];
 
 export default function AnnouncementsPage() {
+  const location = useLocation();
+  const initialSearch = new URLSearchParams(location.search).get('search') || '';
+
+  // The key changes on every visit, so a navbar search also works while this page is open.
+  return <AnnouncementsList key={location.key} initialSearch={initialSearch} />;
+}
+
+function AnnouncementsList({ initialSearch }) {
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [category, setCategory] = useState('');
+  const [attempt, setAttempt] = useState(0); // Goes up to load again after an error
 
   // Fetch announcements whenever search or category changes
   useEffect(() => {
@@ -70,11 +81,16 @@ export default function AnnouncementsPage() {
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [search, category]);
+  }, [search, category, attempt]);
 
   const handleResetFilters = () => {
     setSearch('');
     setCategory('');
+  };
+
+  const handleTryAgain = () => {
+    handleResetFilters();
+    setAttempt((count) => count + 1);
   };
 
   const hasActiveFilters = Boolean(search || category);
@@ -151,7 +167,7 @@ export default function AnnouncementsPage() {
         ) : error ? (
           <div className="card p-8 text-center bg-white border border-red-200 max-w-lg mx-auto">
             <p className="text-red-600 mb-4">{error}</p>
-            <button onClick={handleResetFilters} className="btn btn-outline text-xs">
+            <button onClick={handleTryAgain} className="btn btn-outline text-xs">
               Reset & Try Again
             </button>
           </div>

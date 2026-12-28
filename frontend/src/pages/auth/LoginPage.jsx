@@ -83,7 +83,7 @@ export default function LoginPage() {
       console.error('Login error:', err);
       const msg =
         err.response?.data?.message ||
-        'These credentials do not match our demonstration records.';
+        'Unable to sign in. Please check your connection and try again.';
       setGeneralError(msg);
     } finally {
       setLoading(false);
