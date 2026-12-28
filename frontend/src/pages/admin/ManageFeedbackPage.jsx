@@ -10,17 +10,14 @@
  *   - Complainant name and email
  *   - Quick action link to review ticket and post official responses
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
   MessageSquare,
-  Search,
   RefreshCw,
-  Eye,
   User,
   Clock,
   CheckCircle2,
-  AlertCircle,
   Tag,
   MapPin,
   Calendar,
@@ -70,7 +67,7 @@ export default function ManageFeedbackPage() {
   const [dateFrom, setDateFrom]   = useState('');
   const [dateTo, setDateTo]       = useState('');
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -103,14 +100,14 @@ export default function ManageFeedbackPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [search, category, status, locationFilter, dateFrom, dateTo]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchData();
     }, 200);
     return () => clearTimeout(timer);
-  }, [search, category, status, locationFilter, dateFrom, dateTo]);
+  }, [fetchData]);
 
   const handleResetFilters = () => {
     setSearch('');

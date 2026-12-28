@@ -11,7 +11,7 @@
  *   - Official response composer with pre-drafted liaison quick-templates
  *   - Saves status changes and responses through the Laravel API
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   getFeedback,
@@ -28,11 +28,8 @@ import {
   ArrowLeft,
   Send,
   CheckCircle2,
-  Clock,
-  User,
   Mail,
   MapPin,
-  Calendar,
   Tag,
   ShieldAlert,
   MessageSquare,
@@ -43,9 +40,7 @@ import {
   RotateCcw,
   Pencil,
   Store,
-  Building2,
   Home,
-  X,
 } from 'lucide-react';
 
 const QUICK_TEMPLATES = [
@@ -78,7 +73,7 @@ export default function AdminFeedbackDetailsPage() {
   const [editActionTaken, setEditActionTaken]     = useState('');
   const [savingEdit, setSavingEdit]               = useState(false);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       const res = await getFeedback(id);
       const fbData = res.data;
@@ -109,11 +104,11 @@ export default function AdminFeedbackDetailsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     loadData();
-  }, [id]);
+  }, [loadData]);
 
   // Handle direct status change
   const handleStatusChange = async (newStatus) => {

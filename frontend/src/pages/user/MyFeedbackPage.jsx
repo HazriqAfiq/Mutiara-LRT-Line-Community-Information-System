@@ -45,7 +45,6 @@ export default function MyFeedbackPage() {
   const initialStatus = searchParams.get('status') || '';
 
   const [allFeedback, setAllFeedback] = useState([]);
-  const [filteredFeedback, setFilteredFeedback] = useState([]);
   const [loading, setLoading]         = useState(true);
   const [error, setError]             = useState(null);
 
@@ -85,24 +84,14 @@ export default function MyFeedbackPage() {
   }, [user?.id]);
 
   // Apply client-side search and status filter
-  useEffect(() => {
-    let result = [...allFeedback];
-
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      result = result.filter(
-        (f) =>
-          [f.reference_number, f.title, f.location, f.complaintCategory, f.category, f.businessName, f.disruptionType]
-            .some((value) => value?.toLowerCase().includes(q))
-      );
-    }
-
-    if (status) {
-      result = result.filter((f) => f.status === status);
-    }
-
-    setFilteredFeedback(result);
-  }, [allFeedback, search, status]);
+  const q = search.trim().toLowerCase();
+  const filteredFeedback = allFeedback.filter(
+    (f) =>
+      (!status || f.status === status) &&
+      (!q ||
+        [f.reference_number, f.title, f.location, f.complaintCategory, f.category, f.businessName, f.disruptionType]
+          .some((value) => value?.toLowerCase().includes(q)))
+  );
 
   const handleResetFilters = () => {
     setSearch('');
