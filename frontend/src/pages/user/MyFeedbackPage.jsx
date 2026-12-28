@@ -266,15 +266,15 @@ export default function MyFeedbackPage() {
                         <td className="px-6 py-4">
                           <Link
                             to={`/my-feedback/${item.id}`}
-                            className="font-bold text-gray-900 group-hover:text-teal-700 transition-colors line-clamp-1"
+                            className="font-bold text-gray-900 group-hover:text-teal-700 transition-colors line-clamp-2"
                           >
                             {item.title}
                           </Link>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-600">
-                          <span className="inline-flex items-center gap-1">
-                            <Tag size={12} className="text-teal-600" />
-                            {item.category}
+                        <td className="px-6 py-4 text-xs text-gray-600 min-w-[140px]">
+                          <span className="flex items-start gap-1">
+                            <Tag size={12} className="mt-0.5 text-teal-600 flex-shrink-0" />
+                            {item.complaintCategory || item.category}
                           </span>
                         </td>
                         <td className="px-6 py-4 text-xs text-gray-600 min-w-[160px] max-w-[220px]">
@@ -325,7 +325,7 @@ export default function MyFeedbackPage() {
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 pt-1 border-t border-gray-50">
                     <span className="flex items-center gap-1">
                       <Tag size={12} className="text-teal-600" />
-                      {item.category}
+                      {item.complaintCategory || item.category}
                     </span>
                     <span className="flex items-center gap-1">
                       <MapPin size={12} className="text-gray-400" />

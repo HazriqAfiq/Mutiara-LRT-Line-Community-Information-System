@@ -205,7 +205,7 @@ export default function FeedbackDetailsPage() {
                       className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider"
                       style={{ color: 'var(--color-teal-dark)' }}
                     >
-                      <Tag size={12} /> {feedback.category}
+                      <Tag size={12} /> {feedback.complaintCategory || feedback.category}
                     </span>
                     <span className="text-gray-300">•</span>
                     {feedback.feedbackType === 'business' || feedback.businessName ? (

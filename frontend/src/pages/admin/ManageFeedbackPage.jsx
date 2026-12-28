@@ -257,7 +257,7 @@ export default function ManageFeedbackPage() {
               onChange={(e) => setLocationFilter(e.target.value)}
               placeholder="Filter by corridor or location..."
               aria-label="Filter by location"
-              className="form-input pl-8 text-xs py-1.5"
+              className="form-input pl-9 text-xs py-1.5"
             />
           </div>
           <div className="md:col-span-3 flex items-center gap-2">

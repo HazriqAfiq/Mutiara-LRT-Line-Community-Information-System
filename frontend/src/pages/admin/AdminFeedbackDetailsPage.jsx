@@ -41,7 +41,6 @@ import {
   Image as ImageIcon,
   Check,
   RotateCcw,
-  Sparkles,
   Pencil,
   Store,
   Building2,
@@ -475,7 +474,7 @@ export default function AdminFeedbackDetailsPage() {
                         <div className="space-y-3 pt-2">
                           <div>
                             <label className="block text-xs font-bold text-gray-600 mb-1">
-                              Response Message (responseMessage)
+                              Response message
                             </label>
                             <textarea
                               rows={3}
@@ -487,7 +486,7 @@ export default function AdminFeedbackDetailsPage() {
 
                           <div>
                             <label className="block text-xs font-bold text-gray-600 mb-1">
-                              Action Taken / Mitigation Applied (actionTaken)
+                              Action taken
                             </label>
                             <input
                               type="text"
@@ -527,7 +526,7 @@ export default function AdminFeedbackDetailsPage() {
                             <div className="ml-8 mt-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-100 flex items-start gap-2 text-xs text-emerald-900">
                               <CheckCircle2 size={14} className="text-emerald-600 mt-0.5 flex-shrink-0" />
                               <div>
-                                <span className="font-bold">Action Taken (actionTaken): </span>
+                                <span className="font-bold">Action taken: </span>
                                 <span>{resp.actionTaken}</span>
                               </div>
                             </div>
@@ -552,7 +551,7 @@ export default function AdminFeedbackDetailsPage() {
               {/* Quick Template Chips */}
               <div>
                 <span className="text-xs text-gray-600 flex items-center gap-1 mb-1.5">
-                  <Sparkles size={11} className="text-amber-500" /> Insert quick template:
+                  Insert a template:
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {QUICK_TEMPLATES.map((tmpl, idx) => (
@@ -583,7 +582,7 @@ export default function AdminFeedbackDetailsPage() {
                   htmlFor="admin-action-taken"
                   className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1"
                 >
-                  Action Taken / Contractor Mitigation (actionTaken)
+                  Action taken
                 </label>
                 <input
                   id="admin-action-taken"
