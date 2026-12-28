@@ -219,8 +219,17 @@ export default function MyFeedbackPage() {
                   ? "We couldn't find any complaints matching your active search filters. Try clearing or relaxing your filter."
                   : "You haven't submitted any feedback tickets yet. Have a concern regarding nearby works or traffic detours?"
               }
-              actionLabel={hasActiveFilters ? 'Clear Filters' : 'Submit Your First Feedback'}
-              onAction={hasActiveFilters ? handleResetFilters : '/feedback/new'}
+              action={
+                hasActiveFilters ? (
+                  <button type="button" onClick={handleResetFilters} className="btn btn-primary">
+                    Clear Filters
+                  </button>
+                ) : (
+                  <Link to="/feedback/new" className="btn btn-primary">
+                    Submit Your First Feedback
+                  </Link>
+                )
+              }
             />
           </div>
         ) : (
@@ -268,10 +277,10 @@ export default function MyFeedbackPage() {
                             {item.category}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-xs text-gray-600 max-w-[180px] truncate">
-                          <span className="inline-flex items-center gap-1">
-                            <MapPin size={12} className="text-gray-400 flex-shrink-0" />
-                            {item.location}
+                        <td className="px-6 py-4 text-xs text-gray-600 min-w-[160px] max-w-[220px]">
+                          <span className="flex items-start gap-1">
+                            <MapPin size={12} className="mt-0.5 text-gray-400 flex-shrink-0" />
+                            <span className="min-w-0 break-words">{item.location}</span>
                           </span>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">
