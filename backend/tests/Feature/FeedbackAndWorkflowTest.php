@@ -216,7 +216,7 @@ class FeedbackAndWorkflowTest extends TestCase
             ->assertJsonPath('resolvedComplaints', 2)
             ->assertJsonPath('resolutionRate', 20);
 
-        // Save a snapshot. The number follows the table id, which other tests also use up.
+        // Save a snapshot
         $snapshot = $this->actingAs($admin)->postJson('/api/reports', [
             'title' => 'Baseline Snapshot Audit',
         ])->assertCreated()

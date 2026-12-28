@@ -71,8 +71,7 @@ export function getStatusInfo(status, type) {
 }
 
 /**
- * When the feedback status last changed. This is not updated_at, because an admin reply
- * also changes updated_at.
+ * When the status last changed. An admin reply also changes updated_at, so do not use that.
  *
  * @param {{ created_at: string, status_histories?: Array<{ changed_at: string }> }} feedback
  */

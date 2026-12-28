@@ -11,8 +11,7 @@ class StoreFeedbackRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // The account can change in another tab while the form is open. This only stops the
-        // request. The owner is always the signed-in user.
+        // Another tab may have switched accounts while the form was open
         if ($this->filled('accountId') && $this->input('accountId') != $this->user()->id) {
             abort(409, 'This browser is now signed in to another account. Sign in to your own account again before sending.');
         }
@@ -30,7 +29,7 @@ class StoreFeedbackRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        // Browsers send line breaks in form data as two characters, but the form counts one.
+        // Form data sends a line break as two characters, but the form counts one
         if (is_string($this->description)) {
             $this->merge(['description' => str_replace("\r\n", "\n", $this->description)]);
         }
@@ -59,7 +58,6 @@ class StoreFeedbackRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $v) {
-            // A value of the wrong type already has its own error from rules().
             $text = fn (string ...$keys) => collect($keys)
                 ->map(fn (string $key) => $this->input($key))
                 ->first(fn ($value) => is_string($value) && trim($value) !== '');
@@ -87,7 +85,7 @@ class StoreFeedbackRequest extends FormRequest
         });
     }
 
-    /** Same order as FeedbackController::store(), so the permission check cannot be skipped. */
+    /** Must read the type like FeedbackController does, or the permission check can be skipped. */
     private function isBusinessReport(): bool
     {
         return ($this->input('feedbackType') ?? $this->input('feedback_type')) === 'business';

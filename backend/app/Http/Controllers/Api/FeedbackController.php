@@ -13,8 +13,10 @@ use App\Models\FeedbackStatusHistory;
 use App\Models\SupportingPhoto;
 use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -124,7 +126,11 @@ class FeedbackController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('reference_number', 'like', "%{$search}%")
                     ->orWhere('title', 'like', "%{$search}%")
-                    ->orWhere('location', 'like', "%{$search}%");
+                    ->orWhere('location', 'like', "%{$search}%")
+                    ->orWhere('complaint_category', 'like', "%{$search}%")
+                    ->orWhere('category', 'like', "%{$search}%")
+                    ->orWhere('business_name', 'like', "%{$search}%")
+                    ->orWhere('disruption_type', 'like', "%{$search}%");
             });
         }
 
@@ -142,7 +148,7 @@ class FeedbackController extends Controller
         $feedback = Feedback::with(['user.roleRecord', 'photos', 'responses', 'statusHistories'])->find($id);
 
         if (! $feedback) {
-            return response()->json(['message' => 'Complaint record not found.'], 404);
+            return response()->json(['message' => 'Feedback record not found.'], 404);
         }
 
         $this->authorize('view', $feedback);
@@ -158,8 +164,8 @@ class FeedbackController extends Controller
             return $this->saveFeedback($request);
         }
 
-        // The form sends the same id when the user tries again after a lost connection,
-        // so a report that was already saved is returned instead of saved twice.
+        // A retry after a lost connection has the same id, so return the report already saved.
+        // The cache can be cleared, so a duplicate is unlikely but still possible.
         $key = "feedback-submission:{$request->user()->id}:{$submissionId}";
 
         return Cache::lock("{$key}:lock", 60)->block(15, function () use ($request, $key) {
@@ -200,11 +206,8 @@ class FeedbackController extends Controller
             $complaintCategory = $rawCategory;
         }
 
-        $storedPath = null;
         $uploadedFile = $request->file('attachment');
-        if ($uploadedFile) {
-            $storedPath = $uploadedFile->store('feedback_photos', 'local');
-        }
+        $storedPath = $uploadedFile ? $this->storePhoto($uploadedFile) : null;
 
         try {
             $feedback = DB::transaction(function () use (
@@ -275,12 +278,34 @@ class FeedbackController extends Controller
         return response()->json(new FeedbackResource($feedback), 201);
     }
 
+    /** A failed write returns false, but an unavailable folder throws an exception. */
+    private function storePhoto(UploadedFile $photo): string
+    {
+        try {
+            $path = $photo->store('feedback_photos', 'local');
+        } catch (Throwable $e) {
+            report($e);
+            $path = false;
+        }
+
+        if ($path === false) {
+            $message = 'We could not save your photo, so your feedback was not sent. Try again, or remove the photo and send it without one.';
+
+            throw new HttpResponseException(response()->json([
+                'message' => $message,
+                'errors' => ['attachment' => [$message]],
+            ], 503));
+        }
+
+        return $path;
+    }
+
     public function updateStatus(Request $request, int|string $id): JsonResponse
     {
         $feedback = Feedback::find($id);
 
         if (! $feedback) {
-            return response()->json(['message' => 'Complaint record not found.'], 404);
+            return response()->json(['message' => 'Feedback record not found.'], 404);
         }
 
         $validated = $request->validate([
@@ -314,7 +339,7 @@ class FeedbackController extends Controller
         $feedback = Feedback::find($id);
 
         if (! $feedback) {
-            return response()->json(['message' => 'Complaint record not found.'], 404);
+            return response()->json(['message' => 'Feedback record not found.'], 404);
         }
 
         $this->authorize('view', $feedback);
@@ -327,7 +352,7 @@ class FeedbackController extends Controller
         $feedback = Feedback::find($id);
 
         if (! $feedback) {
-            return response()->json(['message' => 'Complaint record not found.'], 404);
+            return response()->json(['message' => 'Feedback record not found.'], 404);
         }
 
         $validated = $request->validated();
@@ -425,7 +450,7 @@ class FeedbackController extends Controller
 
         return response()->file($fullPath, [
             'Content-Type' => $photo->mime_type,
-            // Another account on the same browser must not get this photo from the cache.
+            // Keeps the photo out of the browser cache for the next account
             'Cache-Control' => 'private, no-store',
         ]);
     }

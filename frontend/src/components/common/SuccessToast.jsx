@@ -1,9 +1,7 @@
 /**
  * components/common/SuccessToast.jsx
  *
- * A small pop-up that confirms something worked. It is below the navbar on a laptop
- * and at the bottom of the screen on a phone.
- * It closes by itself, but stays open while the mouse or keyboard focus is on it.
+ * Success pop-up that closes by itself, except while the mouse or keyboard focus is on it.
  *
  * Props:
  *   isOpen    {boolean}   - Whether the pop-up is visible
@@ -26,7 +24,7 @@ export default function SuccessToast({ isOpen, title, children, onClose }) {
   }, [isOpen, paused, onClose]);
 
   return (
-    // Always on the page, so screen readers notice when the message appears
+    // Always on the page so screen readers announce the message
     <div role="status" className="fixed inset-x-4 bottom-4 sm:bottom-auto sm:top-20 sm:left-auto sm:w-96 z-50">
       {isOpen && (
         <div

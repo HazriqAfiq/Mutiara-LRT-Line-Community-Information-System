@@ -28,8 +28,7 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
-        // Only saved reports count towards 5 every 10 minutes, so form errors do not lock anyone out.
-        // The second limit covers every attempt.
+        // The first limit only counts saved reports, so form errors do not lock anyone out
         RateLimiter::for('feedback', function (Request $request) {
             $tooMany = function (Request $request, array $headers) {
                 $seconds = (int) ($headers['Retry-After'] ?? 60);

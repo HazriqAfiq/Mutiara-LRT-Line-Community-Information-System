@@ -66,7 +66,7 @@ export async function getFeedbackResponses(feedbackId) {
 /**
  * Submit a new feedback complaint or business disruption notice.
  * Uses multipart FormData when an image File is attached (browser sets boundary).
- * The API saves one record for each submissionId, so trying again is safe.
+ * The API uses submissionId to recognise a retry of the same form.
  *
  * @param {object} data
  * @returns {Promise<{ data: object }>}

@@ -4,7 +4,6 @@
  *
  * Public listing of published construction announcements with
  * real-time search (by title, description, location) and category filter.
- * The navbar search opens this page as /announcements?search=...
  */
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -29,7 +28,7 @@ export default function AnnouncementsPage() {
   const location = useLocation();
   const initialSearch = new URLSearchParams(location.search).get('search') || '';
 
-  // The key changes on every visit, so a navbar search also works while this page is open.
+  // A new key on every visit lets the navbar search work while this page is open
   return <AnnouncementsList key={location.key} initialSearch={initialSearch} />;
 }
 
@@ -40,7 +39,7 @@ function AnnouncementsList({ initialSearch }) {
 
   const [search, setSearch] = useState(initialSearch);
   const [category, setCategory] = useState('');
-  const [attempt, setAttempt] = useState(0); // Goes up to load again after an error
+  const [attempt, setAttempt] = useState(0);
 
   // Fetch announcements whenever search or category changes
   useEffect(() => {

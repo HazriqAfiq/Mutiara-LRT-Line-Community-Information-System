@@ -105,7 +105,7 @@ export default function AdminFeedbackDetailsPage() {
       }
     } catch (err) {
       console.error('Failed to load feedback details:', err);
-      setError('Complaint ticket not found or failed to load.');
+      setError('This feedback was not found or could not be loaded.');
     } finally {
       setLoading(false);
     }
@@ -219,7 +219,7 @@ export default function AdminFeedbackDetailsPage() {
     return (
       <div className="p-8 max-w-lg mx-auto text-center card bg-white border border-red-200 mt-8 rounded-2xl">
         <AlertCircle size={36} className="text-red-500 mx-auto mb-3" />
-        <h3 className="text-base font-bold text-gray-900 mb-2">Complaint Not Found</h3>
+        <h3 className="text-base font-bold text-gray-900 mb-2">Unable to load this feedback</h3>
         <p className="text-xs text-gray-600 mb-4">{error || 'Unable to retrieve ticket.'}</p>
         <Link to="/admin/feedback" className="btn btn-outline btn-sm text-xs">
           ← Back to Feedback List
@@ -382,7 +382,7 @@ export default function AdminFeedbackDetailsPage() {
                       e.target.style.display = 'none';
                     }}
                   />
-                  {/* No noreferrer here: the API needs the page address to accept the login cookie */}
+                  {/* Do not add noreferrer: the API needs the referrer to accept the login cookie */}
                   <a
                     href={feedback.attachment_url}
                     target="_blank"

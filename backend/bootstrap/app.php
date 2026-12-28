@@ -16,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
-        // There is no login page on this server, so guests get a 401 and not a redirect.
+        // The login page is in React, so guests get a 401
         $middleware->redirectGuestsTo(fn () => null);
         $middleware->alias([
             'active' => EnsureUserIsActive::class,

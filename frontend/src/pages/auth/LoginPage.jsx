@@ -116,7 +116,6 @@ export default function LoginPage() {
         </div>
       )}
 
-      {/* The session ended while the user was sending feedback */}
       {formWasSaved && (
         <div role="status" className="mb-2.5 p-2 rounded-lg bg-blue-50 border border-blue-200 flex items-start gap-2 text-xs text-blue-900">
           <AlertCircle size={15} className="text-blue-700 mt-0.5 flex-shrink-0" />

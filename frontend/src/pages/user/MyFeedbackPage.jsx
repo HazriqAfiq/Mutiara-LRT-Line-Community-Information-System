@@ -193,7 +193,7 @@ export default function MyFeedbackPage() {
         {/* Content Section */}
         {loading ? (
           <div className="py-20 flex justify-center">
-            <LoadingSpinner message="Retrieving your feedback history..." />
+            <LoadingSpinner message="Loading your feedback..." />
           </div>
         ) : error ? (
           <div className="card p-8 text-center bg-white border border-red-200 max-w-lg mx-auto">
@@ -212,7 +212,7 @@ export default function MyFeedbackPage() {
               message={
                 hasActiveFilters
                   ? "Nothing matches your search and status. Clear the filters to see everything."
-                  : "You haven't submitted any feedback tickets yet. Have a concern regarding nearby works or traffic detours?"
+                  : "You haven't sent any feedback yet. You can report a problem with nearby works or traffic detours."
               }
               action={
                 hasActiveFilters ? (
@@ -337,7 +337,7 @@ export default function MyFeedbackPage() {
                       to={`/my-feedback/${item.id}`}
                       className="btn btn-outline btn-sm w-full text-xs flex items-center justify-center gap-1.5"
                     >
-                      <Eye size={14} /> View Details & Tracking
+                      <Eye size={14} /> View Details
                     </Link>
                   </div>
                 </div>

@@ -39,7 +39,7 @@ export default function RoadClosuresPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [location, setLocation] = useState('');
-  const [attempt, setAttempt] = useState(0); // Goes up to load again after an error
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let isMounted = true;

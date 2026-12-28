@@ -68,8 +68,7 @@ const PENANG_LOCATION_SUGGESTIONS = [
   'Bayan Lepas (Airport Access Link)',
 ];
 
-// Safari ignores the padding and height of its built-in dropdown style. Turning that
-// style off makes every dropdown match the text inputs in all browsers.
+// Safari ignores padding and height on a dropdown unless its own style is turned off
 const SELECT_CLASS = 'appearance-none pr-10 h-[46px] text-ellipsis cursor-pointer';
 
 function SelectArrow() {
@@ -82,7 +81,6 @@ function SelectArrow() {
   );
 }
 
-// Form fields in the order they appear on the page, with their element ids
 const FIELD_IDS = {
   title: 'fb-title',
   businessName: 'fb-businessName',
@@ -93,10 +91,10 @@ const FIELD_IDS = {
   image: 'file-upload',
 };
 
-// Move to the first field with an error so the user does not have to look for it
 function focusFirstError(fieldErrors) {
   const field = Object.keys(FIELD_IDS).find((key) => fieldErrors[key]);
-  const element = field && document.getElementById(FIELD_IDS[field]);
+  // The remove button replaces the file input while a photo is selected
+  const element = field && (document.getElementById(FIELD_IDS[field]) || document.getElementById('fb-remove-photo'));
   if (!element) return;
   element.scrollIntoView({ block: 'center' });
   element.focus({ preventScroll: true });
@@ -117,9 +115,9 @@ function newSubmissionId() {
 
 function getErrorMessage(err) {
   if (!err.response) {
-    return 'We could not confirm that your feedback was saved. Check your connection and press Submit again. It will not be saved twice.';
+    return 'We could not confirm that your feedback was saved. Your form is still here. Check My Feedback before you send it again.';
   }
-  if (err.response.status >= 500) {
+  if (err.response.status >= 500 && !err.response.data?.errors) {
     return 'Something went wrong on our side. Your form is still here, so please try again in a moment.';
   }
   return err.userMessage || err.response.data?.message || 'Failed to submit feedback. Please try again.';
@@ -130,7 +128,6 @@ export default function SubmitFeedbackPage() {
   const navigate = useNavigate();
   const isBusinessOwner = user?.communityType === 'Business Owner';
 
-  // Text from an earlier try, for example when the session ended
   const [draft] = useState(() => loadFeedbackDraft(user?.id));
   const [showDraftNotice, setShowDraftNotice] = useState(Boolean(draft));
 
@@ -141,39 +138,35 @@ export default function SubmitFeedbackPage() {
 
   const [formData, setFormData] = useState({ ...EMPTY_FORM, ...draft?.formData });
 
-  // The same content keeps the same id, so the API can tell a retry from a new report
+  // The id only changes with the content, so the API can recognise a retry
   const attempt = useRef(draft?.attempt || null);
 
   const [imageFile, setImageFile]     = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
+  const [rejectedPhoto, setRejectedPhoto] = useState(null);
   const [errors, setErrors]           = useState({});
   const [submitting, setSubmitting]   = useState(false);
   const [generalError, setGeneralError] = useState(null);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const generalErrorRef = useRef(null);
-  const sending = useRef(false); // Changes at once, unlike state, so fast clicks send one request
+  const sending = useRef(false); // State updates too late to stop fast clicks
 
   // Handle image upload and validation (SupportingPhoto.uploadPhoto)
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validate type
-    const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
-    if (!validTypes.includes(file.type)) {
-      setErrors((prev) => ({
-        ...prev,
-        image: 'Only JPG, PNG, or WebP images are permitted.',
-      }));
-      return;
+    let problem = null;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      problem = `"${file.name}" was not added. Only JPG, PNG or WebP photos are allowed.`;
+    } else if (file.size > 5 * 1024 * 1024) {
+      problem = `"${file.name}" was not added because it is larger than 5 MB.`;
     }
 
-    // Validate size (5MB max)
-    const maxSize = 5 * 1024 * 1024;
-    if (file.size > maxSize) {
-      setErrors((prev) => ({
-        ...prev,
-        image: 'File size exceeds 5 MB. Please upload a smaller image.',
-      }));
+    setRejectedPhoto(problem);
+    if (problem) {
+      e.target.value = ''; // Lets the user pick the same file again
+      setErrors((prev) => ({ ...prev, image: problem }));
       return;
     }
 
@@ -192,6 +185,7 @@ export default function SubmitFeedbackPage() {
     }
     setImageFile(null);
     setImagePreview(null);
+    setRejectedPhoto(null);
     setErrors((prev) => ({ ...prev, image: null }));
   };
 
@@ -202,6 +196,7 @@ export default function SubmitFeedbackPage() {
     setFeedbackType('complaint');
     setFormData(EMPTY_FORM);
     setGeneralError(null);
+    setUnconfirmed(false);
     removeImage();
     setErrors({});
     document.getElementById('fb-type')?.focus();
@@ -244,6 +239,10 @@ export default function SubmitFeedbackPage() {
       newErrors.description = 'Description cannot exceed 2000 characters.';
     }
 
+    if (rejectedPhoto) {
+      newErrors.image = rejectedPhoto;
+    }
+
     setErrors(newErrors);
     focusFirstError(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -253,6 +252,7 @@ export default function SubmitFeedbackPage() {
     e.preventDefault();
     if (sending.current) return;
     setGeneralError(null);
+    setUnconfirmed(false);
 
     if (!validate()) return;
 
@@ -266,7 +266,7 @@ export default function SubmitFeedbackPage() {
     }
     const submissionId = attempt.current.id;
 
-    // Saved before sending, because an ended session closes this page straight away
+    // An ended session closes this page, so save the text before sending
     const unsent = {
       userId: user.id,
       feedbackType,
@@ -319,7 +319,10 @@ export default function SubmitFeedbackPage() {
       });
     } catch (err) {
       console.error('Submission failed:', err);
-      if (!err.response) saveFeedbackDraft({ ...unsent, unconfirmed: true });
+      if (!err.response) {
+        setUnconfirmed(true);
+        saveFeedbackDraft({ ...unsent, unconfirmed: true });
+      }
       const { attachment, ...fieldErrors } = err.response?.data?.errors || {};
       const serverErrors = Object.fromEntries(
         Object.entries(fieldErrors).map(([field, messages]) => [field, messages[0]])
@@ -328,8 +331,7 @@ export default function SubmitFeedbackPage() {
       setErrors((prev) => ({ ...prev, ...serverErrors }));
       focusFirstError(serverErrors);
       flushSync(() => setGeneralError(getErrorMessage(err)));
-      // Pressing Enter in a field near the top also submits, so bring the message into view.
-      // Errors for a specific field have already moved the user to that field.
+      // Field errors have already moved the user to the field
       if (Object.keys(serverErrors).length === 0) {
         generalErrorRef.current?.scrollIntoView({ block: 'center' });
       }
@@ -339,7 +341,6 @@ export default function SubmitFeedbackPage() {
     }
   };
 
-  // Admins manage feedback and cannot submit it
   if (user?.role === 'admin') return <Navigate to="/admin/feedback" replace />;
 
   return (
@@ -357,9 +358,9 @@ export default function SubmitFeedbackPage() {
           >
             <Info size={18} className="text-[#16A6A1] mt-0.5 flex-shrink-0" />
             <div className="text-xs text-gray-700 leading-relaxed">
-              <p className="font-bold text-[#12375B]">Community Feedback Guidelines</p>
+              <p className="font-bold text-[#12375B]">What to include</p>
               <p>
-                Please provide specific location details and timing for construction-related concerns to facilitate prompt contractor investigation and mitigation.
+                Say where and when the problem happens so the project team can check it.
               </p>
             </div>
           </div>
@@ -709,6 +710,7 @@ export default function SubmitFeedbackPage() {
                     type="button"
                     onClick={removeImage}
                     className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition-colors"
+                    id="fb-remove-photo"
                     aria-label="Remove photo"
                     title="Remove photo"
                   >
@@ -720,6 +722,18 @@ export default function SubmitFeedbackPage() {
               {errors.image && (
                 <p id="fb-image-error" className="mt-1 text-xs text-red-600 font-medium">{errors.image}</p>
               )}
+              {rejectedPhoto && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    removeImage();
+                    document.getElementById(FIELD_IDS.image)?.focus();
+                  }}
+                  className="mt-1 py-1 text-xs font-semibold text-teal-800 underline underline-offset-2 hover:text-teal-900"
+                >
+                  Continue without a photo
+                </button>
+              )}
             </div>
 
             {generalError && (
@@ -729,11 +743,21 @@ export default function SubmitFeedbackPage() {
                 className="p-3 rounded-md bg-red-50 border border-red-200 text-xs text-red-700 font-medium flex items-center gap-2"
               >
                 <AlertCircle size={14} className="flex-shrink-0" />
-                <span>{generalError}</span>
+                <span>
+                  {generalError}
+                  {unconfirmed && (
+                    <>
+                      {' '}
+                      <a href="/my-feedback" target="_blank" rel="noopener" className="font-bold underline">
+                        Open My Feedback in a new tab
+                      </a>
+                    </>
+                  )}
+                </span>
               </div>
             )}
 
-            {/* Action Buttons: stacked on small screens */}
+            {/* Action Buttons */}
             <div className="pt-4 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
               <Link to="/my-feedback" onClick={clearFeedbackDraft} className="btn btn-ghost text-xs text-gray-500 hover:text-gray-800">
                 Cancel

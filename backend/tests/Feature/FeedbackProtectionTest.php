@@ -8,10 +8,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Account type, submission limits, status dates and bad input for CB01 to CB07. */
 class FeedbackProtectionTest extends TestCase
 {
     use RefreshDatabase;
@@ -27,8 +28,6 @@ class FeedbackProtectionTest extends TestCase
             ...$overrides,
         ];
     }
-
-    // Account type
 
     public function test_resident_cannot_become_a_business_owner_through_the_profile(): void
     {
@@ -68,8 +67,6 @@ class FeedbackProtectionTest extends TestCase
             ->assertOk()
             ->assertJsonPath('communityType', 'Business Owner');
     }
-
-    // Private information
 
     public function test_another_user_cannot_read_replies_history_or_photos(): void
     {
@@ -152,14 +149,11 @@ class FeedbackProtectionTest extends TestCase
         $this->assertDatabaseCount('feedback', 0);
     }
 
-    /** For example a photo link opened directly in the browser. */
     public function test_guest_gets_401_without_a_json_header(): void
     {
         $this->get('/api/supporting-photos/1')->assertUnauthorized();
         $this->get('/api/feedback')->assertUnauthorized();
     }
-
-    // Submission limits
 
     public function test_sixth_report_in_ten_minutes_is_limited_for_that_user_only(): void
     {
@@ -179,7 +173,6 @@ class FeedbackProtectionTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->postJson('/api/feedback', $this->complaint())->assertCreated();
 
-        // The same incident can happen again, so an identical report is accepted later.
         $this->travel(11)->minutes();
         $this->actingAs($user)->postJson('/api/feedback', $this->complaint())->assertCreated();
     }
@@ -218,7 +211,6 @@ class FeedbackProtectionTest extends TestCase
             ->assertJsonPath('reference_number', $first->json('reference_number'));
         $this->assertDatabaseCount('feedback', 1);
 
-        // A new form is a new report, and another user's id is separate.
         $this->postJson('/api/feedback', $this->complaint(['submissionId' => 'form-2']))->assertCreated();
         $this->actingAs(User::factory()->create())
             ->postJson('/api/feedback', $this->complaint(['submissionId' => 'form-1']))
@@ -226,7 +218,49 @@ class FeedbackProtectionTest extends TestCase
         $this->assertDatabaseCount('feedback', 3);
     }
 
-    // Status history
+    public function test_feedback_is_not_saved_when_the_photo_write_fails(): void
+    {
+        $disk = Mockery::mock(Storage::fake('local'))->makePartial();
+        $disk->shouldReceive('putFileAs')->once()->andReturnFalse();
+        Storage::set('local', $disk);
+
+        $this->actingAs(User::factory()->create());
+        $this->assertPhotoFailureSavesNothing();
+    }
+
+    public function test_feedback_is_not_saved_when_the_photo_folder_is_unavailable(): void
+    {
+        $disk = Storage::fake('local');
+        // A file with the folder's name makes storage throw an exception
+        $disk->put('feedback_photos', 'not a folder');
+
+        $this->actingAs(User::factory()->create());
+        $this->assertPhotoFailureSavesNothing();
+
+        $disk->delete('feedback_photos');
+        $this->sendComplaintWithPhoto()->assertCreated();
+        $this->assertDatabaseCount('feedback', 1);
+        $this->assertDatabaseCount('supporting_photos', 1);
+    }
+
+    private function sendComplaintWithPhoto(): TestResponse
+    {
+        return $this->post('/api/feedback', $this->complaint([
+            'submissionId' => 'form-1',
+            'attachment' => UploadedFile::fake()->image('site.jpg'),
+        ]), ['Accept' => 'application/json']);
+    }
+
+    private function assertPhotoFailureSavesNothing(): void
+    {
+        $this->sendComplaintWithPhoto()
+            ->assertServiceUnavailable()
+            ->assertJsonValidationErrors(['attachment' => 'We could not save your photo']);
+
+        $this->assertDatabaseCount('feedback', 0);
+        $this->assertDatabaseCount('supporting_photos', 0);
+        $this->assertDatabaseCount('feedback_status_histories', 0);
+    }
 
     public function test_pending_to_resolved_does_not_record_in_progress(): void
     {
@@ -257,8 +291,6 @@ class FeedbackProtectionTest extends TestCase
         $this->assertNotSame(end($before)['changed_at'], $after->json('responses.0.created_at'));
     }
 
-    // Bad input
-
     #[DataProvider('badFilters')]
     public function test_bad_filters_return_a_validation_error(string $query, string $field): void
     {
@@ -285,6 +317,54 @@ class FeedbackProtectionTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->getJson('/api/my-feedback?search[]=a')
             ->assertUnprocessable();
+    }
+
+    #[DataProvider('mySearches')]
+    public function test_my_feedback_search_covers_every_visible_detail(string $search): void
+    {
+        $owner = User::factory()->businessOwner()->create();
+        $details = [
+            'title' => 'Entrance problem',
+            'location' => 'Bayan Baru',
+            'feedback_type' => 'business',
+            'category' => 'Business Access',
+            'complaint_category' => 'Night Light Disturbance',
+            'business_name' => 'Kedai Emas',
+            'disruption_type' => 'Customer Parking Space Loss',
+        ];
+        $mine = Feedback::factory()->for($owner)->create($details);
+        Feedback::factory()->for($owner)->create();
+        Feedback::factory()->create($details);
+
+        $response = $this->actingAs($owner)->getJson('/api/my-feedback?'.http_build_query(['search' => $search]))->assertOk();
+
+        $this->assertSame([$mine->id], $response->json('*.id'));
+    }
+
+    public static function mySearches(): array
+    {
+        return [
+            'title' => ['entrance'],
+            'location' => ['bayan'],
+            'category' => ['business access'],
+            'complaint category' => ['night light'],
+            'business name' => ['kedai'],
+            'disruption type' => ['parking'],
+        ];
+    }
+
+    public function test_missing_feedback_uses_a_general_message(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        foreach ([
+            $this->getJson('/api/feedback/999'),
+            $this->getJson('/api/feedback/999/responses'),
+            $this->patchJson('/api/feedback/999/status', ['status' => 'resolved']),
+            $this->postJson('/api/feedback/999/responses', ['message' => 'Hi']),
+        ] as $response) {
+            $response->assertNotFound()->assertJsonPath('message', 'Feedback record not found.');
+        }
     }
 
     public function test_good_filters_still_work_together(): void

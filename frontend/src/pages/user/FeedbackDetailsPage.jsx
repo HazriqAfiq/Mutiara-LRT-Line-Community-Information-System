@@ -51,7 +51,7 @@ export default function FeedbackDetailsPage() {
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState(null);
   const [notFound, setNotFound] = useState(false);
-  const [attempt, setAttempt]   = useState(0); // Goes up to load again after an error
+  const [attempt, setAttempt]   = useState(0);
   const [accessDenied, setAccessDenied] = useState(false);
 
   useEffect(() => {
@@ -76,7 +76,6 @@ export default function FeedbackDetailsPage() {
           setFeedback(res.data);
         }
       } catch (err) {
-        // The API refuses feedback that belongs to another user
         if (isMounted && err.response?.status === 403) {
           setAccessDenied(true);
         } else if (isMounted) {
@@ -105,10 +104,9 @@ export default function FeedbackDetailsPage() {
 
   const isBusiness = feedback?.feedbackType === 'business';
 
-  // Only once the saved ticket has loaded
   const showToast = toastOpen && !loading && !accessDenied && !error && Boolean(feedback);
 
-  // Forget the submission once it is shown, so a page refresh does not show it again
+  // Stops the pop-up from showing again after a refresh
   useEffect(() => {
     if (showToast && justSubmitted) {
       navigate(location.pathname, { replace: true, state: null });
@@ -165,8 +163,7 @@ export default function FeedbackDetailsPage() {
               Access Restricted
             </h2>
             <p className="text-sm text-gray-600 mb-6">
-              You do not have permission to view this feedback ticket. For privacy and data protection,
-              residents can only track tickets submitted from their own account.
+              This feedback belongs to another account. You can only open feedback that you sent.
             </p>
             <Link to="/my-feedback" className="btn btn-primary inline-flex items-center gap-2">
               <ArrowLeft size={16} /> Return to My Feedback
@@ -312,7 +309,7 @@ export default function FeedbackDetailsPage() {
                     <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600 mb-2">
                       Supporting photo
                     </h3>
-                    {/* No noreferrer here: the API needs the page address to accept the login cookie */}
+                    {/* Do not add noreferrer: the API needs the referrer to accept the login cookie */}
                     <a
                       href={feedback.attachment_url}
                       target="_blank"
@@ -335,7 +332,7 @@ export default function FeedbackDetailsPage() {
                 {/* Status Tracking Stepper */}
                 <div className="pt-4 border-t border-gray-100">
                   <h3 className="text-sm font-bold uppercase tracking-wider text-gray-700 mb-2">
-                    Resolution Status Progress
+                    Status progress
                   </h3>
                   <FeedbackTimeline
                     status={feedback.status}
@@ -361,7 +358,7 @@ export default function FeedbackDetailsPage() {
                       Responses & Updates
                     </h2>
                     <p className="text-xs text-gray-500">
-                      Official communication from Penang LRT project coordinators
+                      Replies from the Penang LRT project team
                     </p>
                   </div>
                 </div>
@@ -406,7 +403,7 @@ export default function FeedbackDetailsPage() {
                         <div className="ml-5 mt-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-100 flex items-start gap-2 text-xs text-emerald-900">
                           <CheckCircle2 size={14} className="text-emerald-600 mt-0.5 flex-shrink-0" />
                           <div>
-                            <span className="font-bold">Mitigation Action Taken: </span>
+                            <span className="font-bold">Action taken: </span>
                             <span>{resp.actionTaken}</span>
                           </div>
                         </div>

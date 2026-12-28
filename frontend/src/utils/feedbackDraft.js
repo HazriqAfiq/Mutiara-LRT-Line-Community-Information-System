@@ -1,9 +1,8 @@
 /**
  * utils/feedbackDraft.js
  *
- * Keeps the text of an unsent feedback form when the session ends or a request fails.
- * It uses sessionStorage, so it stays in this tab and goes away when the tab is closed.
- * The draft belongs to one account. Photos are never stored here.
+ * Keeps the text of an unsent form for one account until the tab is closed.
+ * Never store photos here.
  */
 const KEY = 'mutiara_feedback_draft';
 
@@ -12,7 +11,7 @@ export function saveFeedbackDraft(draft) {
   try {
     sessionStorage.setItem(KEY, JSON.stringify(draft));
   } catch {
-    // Storage can be full or turned off. The form still works without a draft.
+    // Storage is full or turned off
   }
 }
 
@@ -20,18 +19,18 @@ export function clearFeedbackDraft() {
   try {
     sessionStorage.removeItem(KEY);
   } catch {
-    // Nothing to clear when storage is turned off
+    // Storage is turned off
   }
 }
 
-/** The draft of this account. A draft left by another account is deleted. */
+/** Returns this account's draft and deletes one left by another account. */
 export function loadFeedbackDraft(userId) {
   try {
     const draft = JSON.parse(sessionStorage.getItem(KEY));
     if (!draft) return null;
     if (userId && draft.userId === userId) return draft;
   } catch {
-    // Not readable, so remove it below
+    // Unreadable drafts are removed below
   }
   clearFeedbackDraft();
   return null;

@@ -325,7 +325,6 @@ export default function ManageFeedbackPage() {
         </div>
       ) : (
         <>
-          {/* Cards for phones, tablets and small laptops */}
           <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-4">
             {feedbacks.map((item) => (
               <div
@@ -367,7 +366,6 @@ export default function ManageFeedbackPage() {
             ))}
           </div>
 
-          {/* Table for wide screens */}
           <div className="hidden xl:block card bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full table-fixed text-left text-xs sm:text-sm">

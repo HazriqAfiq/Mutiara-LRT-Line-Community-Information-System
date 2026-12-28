@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Community Feedback and Business Disruption Reporting, CB01 to CB07. */
 class FeedbackSubmissionTest extends TestCase
 {
     use RefreshDatabase;
@@ -103,7 +102,6 @@ class FeedbackSubmissionTest extends TestCase
             ->assertJsonPath('complaintCategory', null);
     }
 
-    /** The API accepts two spellings of the type field, so check that neither one skips the rule. */
     #[DataProvider('businessTypeFields')]
     public function test_cb02_resident_cannot_submit_a_disruption_report(array $typeFields): void
     {

@@ -13,10 +13,7 @@ class Feedback extends Model
     /** @use HasFactory<FeedbackFactory> */
     use HasFactory;
 
-    /**
-     * Accepted complaint categories, mapped to the broad category
-     * used by the admin filter and the dashboard chart.
-     */
+    /** Form category => category in the admin filter and dashboard chart */
     public const COMPLAINT_CATEGORIES = [
         'Construction Noise' => 'Construction Noise',
         'Dust & Air Quality' => 'Construction Noise',
@@ -33,7 +30,6 @@ class Feedback extends Model
         'Other' => 'Other',
     ];
 
-    /** Options in the business disruption form. */
     public const DISRUPTION_TYPES = [
         'Customer Entrance Blocked / Inaccessible',
         'Delivery & Loading Bay Obstructed',

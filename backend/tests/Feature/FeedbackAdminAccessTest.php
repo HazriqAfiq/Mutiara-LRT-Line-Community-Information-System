@@ -65,7 +65,6 @@ class FeedbackAdminAccessTest extends TestCase
         Feedback::factory()->create();
 
         $this->actingAs($user);
-        // The list is shared with admins, but a normal user only gets their own feedback.
         $this->getJson('/api/feedback')->assertOk()->assertJsonCount(1);
         $this->patchJson("/api/feedback/{$feedback->id}/status", ['status' => 'resolved'])->assertForbidden();
         $this->postJson("/api/feedback/{$feedback->id}/responses", ['message' => 'Hi'])->assertForbidden();
@@ -110,6 +109,8 @@ class FeedbackAdminAccessTest extends TestCase
             ->assertJsonPath('businessFeedbackCount', 1)
             ->assertJsonPath('residentComplaintCount', 1)
             ->assertJsonPath('resolutionRate', 50)
-            ->assertJsonPath('categoryCounts', ['Construction Noise' => 1, 'Business Access' => 1]);
+            ->assertJsonCount(2, 'categoryCounts')
+            ->assertJsonPath('categoryCounts.Construction Noise', 1)
+            ->assertJsonPath('categoryCounts.Business Access', 1);
     }
 }

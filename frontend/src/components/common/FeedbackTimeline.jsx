@@ -1,9 +1,7 @@
 /**
  * components/common/FeedbackTimeline.jsx
  *
- * Shows the three feedback statuses using the saved status history.
- * A status is only ticked when the history has a record of it, so a status
- * the admin skipped is shown as skipped.
+ * Shows the feedback statuses. A status is only ticked when the history has a record of it.
  *
  * Props:
  *   status           {string}  - 'pending' | 'in_progress' | 'resolved'
@@ -53,7 +51,6 @@ function describeStage(stage, index, currentIndex, createdAt, statusHistories) {
   const lastDate = records[records.length - 1]?.changed_at;
 
   if (index > currentIndex) {
-    // The admin moved the feedback back to an earlier status
     const note = lastDate ? `Reopened. Last ${stage.title.toLowerCase()}: ${formatDate(lastDate)}` : 'Not started';
     return { state: 'upcoming', note };
   }
