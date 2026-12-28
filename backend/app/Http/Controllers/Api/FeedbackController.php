@@ -25,23 +25,6 @@ class FeedbackController extends Controller
 {
     use AuthorizesRequests;
 
-    private const CATEGORY_NORMALIZATION = [
-        'Construction Noise' => 'Construction Noise',
-        'Dust & Air Quality' => 'Construction Noise',
-        'Construction Dust & Air Quality' => 'Construction Noise',
-        'Night Light Disturbance' => 'Construction Noise',
-        'Ground Vibration & Shaking' => 'Construction Noise',
-        'Road Access' => 'Road Access',
-        'Road Surface & Potholes' => 'Road Access',
-        'Pedestrian Safety' => 'Pedestrian Safety',
-        'Pedestrian Safety & Crossings' => 'Pedestrian Safety',
-        'Traffic Disruption' => 'Traffic Disruption',
-        'Traffic Disruption & Road Access' => 'Traffic Disruption',
-        'Business Access' => 'Business Access',
-        'General Resident Concern' => 'Other',
-        'Other' => 'Other',
-    ];
-
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -170,7 +153,7 @@ class FeedbackController extends Controller
             $complaintCategory = null;
         } else {
             $rawCategory = $complaintCategory ?: ($validated['category'] ?? 'Other');
-            $canonicalCategory = self::CATEGORY_NORMALIZATION[$rawCategory] ?? 'Other';
+            $canonicalCategory = Feedback::COMPLAINT_CATEGORIES[$rawCategory] ?? 'Other';
             $complaintCategory = $rawCategory;
         }
 

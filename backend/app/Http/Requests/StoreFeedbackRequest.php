@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Feedback;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -9,7 +11,23 @@ class StoreFeedbackRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return (bool) $this->user();
+        if ($this->user()->cannot('create', Feedback::class)) {
+            throw new AuthorizationException('Administrator accounts cannot submit feedback.');
+        }
+
+        if ($this->isBusinessReport() && $this->user()->cannot('createBusinessReport', Feedback::class)) {
+            throw new AuthorizationException('Only Business Owner accounts can submit a business disruption report.');
+        }
+
+        return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        // Browsers send line breaks in form data as two characters, but the form counts one.
+        if (is_string($this->description)) {
+            $this->merge(['description' => str_replace("\r\n", "\n", $this->description)]);
+        }
     }
 
     public function rules(): array
@@ -34,23 +52,37 @@ class StoreFeedbackRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $v) {
-            $type = $this->input('feedbackType', $this->input('feedback_type', 'complaint'));
-            $businessName = trim((string) ($this->input('businessName') ?? $this->input('business_name') ?? ''));
-            $disruptionType = trim((string) ($this->input('disruptionType') ?? $this->input('disruption_type') ?? ''));
-            $complaintCat = trim((string) ($this->input('complaintCategory') ?? $this->input('complaint_category') ?? $this->input('category') ?? ''));
+            // A value of the wrong type already has its own error from rules().
+            $text = fn (string ...$keys) => collect($keys)
+                ->map(fn (string $key) => $this->input($key))
+                ->first(fn ($value) => is_string($value) && trim($value) !== '');
 
-            if ($type === 'business') {
-                if ($businessName === '') {
+            if ($this->isBusinessReport()) {
+                $disruptionType = $text('disruptionType', 'disruption_type');
+
+                if ($text('businessName', 'business_name') === null) {
                     $v->errors()->add('businessName', 'Business name is required for business disruption reports.');
                 }
-                if ($disruptionType === '') {
+                if ($disruptionType === null) {
                     $v->errors()->add('disruptionType', 'Disruption type is required for business disruption reports.');
+                } elseif (! in_array($disruptionType, Feedback::DISRUPTION_TYPES, true)) {
+                    $v->errors()->add('disruptionType', 'Please select a disruption type from the list.');
                 }
             } else {
-                if ($complaintCat === '') {
+                $category = $text('complaintCategory', 'complaint_category', 'category');
+
+                if ($category === null) {
                     $v->errors()->add('complaintCategory', 'Complaint category is required.');
+                } elseif (! array_key_exists($category, Feedback::COMPLAINT_CATEGORIES)) {
+                    $v->errors()->add('complaintCategory', 'Please select a complaint category from the list.');
                 }
             }
         });
+    }
+
+    /** Same order as FeedbackController::store(), so the permission check cannot be skipped. */
+    private function isBusinessReport(): bool
+    {
+        return ($this->input('feedbackType') ?? $this->input('feedback_type')) === 'business';
     }
 }

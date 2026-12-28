@@ -69,4 +69,9 @@ class User extends Authenticatable
     {
         return $this->role_slug === 'admin';
     }
+
+    public function isBusinessOwner(): bool
+    {
+        return ! $this->isAdmin() && $this->community_type === 'Business Owner';
+    }
 }

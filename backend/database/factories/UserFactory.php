@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -30,6 +31,9 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'role_id' => fn () => Role::firstOrCreate(['slug' => 'user'], ['name' => 'Community User'])->id,
+            'community_type' => 'Resident',
+            'is_active' => true,
         ];
     }
 
@@ -41,5 +45,18 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
+    }
+
+    public function admin(): static
+    {
+        return $this->state(fn () => [
+            'role_id' => Role::firstOrCreate(['slug' => 'admin'], ['name' => 'Administrator'])->id,
+            'community_type' => null,
+        ]);
+    }
+
+    public function businessOwner(): static
+    {
+        return $this->state(fn () => ['community_type' => 'Business Owner']);
     }
 }

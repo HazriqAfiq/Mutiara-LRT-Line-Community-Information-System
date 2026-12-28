@@ -35,6 +35,7 @@ class FeedbackAndWorkflowTest extends TestCase
             'email' => 'owner@example.test',
             'password' => Hash::make('UserPass123!'),
             'role_id' => $userRole->id,
+            'community_type' => 'Business Owner',
             'is_active' => true,
         ]);
 
@@ -215,15 +216,15 @@ class FeedbackAndWorkflowTest extends TestCase
             ->assertJsonPath('resolvedComplaints', 2)
             ->assertJsonPath('resolutionRate', 20);
 
-        // Save snapshot REP-0001
+        // Save a snapshot. The number follows the table id, which other tests also use up.
         $snapshot = $this->actingAs($admin)->postJson('/api/reports', [
             'title' => 'Baseline Snapshot Audit',
         ])->assertCreated()
-            ->assertJsonPath('reportId', 'REP-0001')
             ->assertJsonPath('totalFeedback', 10)
             ->assertJsonPath('resolvedFeedback', 2)
             ->assertJsonPath('resolutionRate', 20)
             ->json();
+        $this->assertMatchesRegularExpression('/^REP-\d{4}$/', $snapshot['reportId']);
 
         // Change one pending ticket to in_progress -> expect 4 pending, 4 in_progress, 2 resolved, 10 total
         $pendingTicket = Feedback::where('status', 'pending')->firstOrFail();
@@ -238,7 +239,7 @@ class FeedbackAndWorkflowTest extends TestCase
             ->assertJsonPath('inProgressComplaints', 4)
             ->assertJsonPath('resolvedComplaints', 2);
 
-        // Add another complaint and confirm REP-0001 snapshot stayed immutable
+        // Add another complaint and confirm the snapshot stayed immutable
         $user = User::where('email', 'user@demo.test')->firstOrFail();
         $this->actingAs($user)->postJson('/api/feedback', [
             'feedbackType' => 'complaint',
