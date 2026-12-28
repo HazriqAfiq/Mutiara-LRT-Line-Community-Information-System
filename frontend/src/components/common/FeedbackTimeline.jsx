@@ -1,131 +1,122 @@
 /**
  * components/common/FeedbackTimeline.jsx
  *
- * Visual progress stepper tracking complaint lifecycle:
- *   Stage 1: Pending (Received & Queued)
- *   Stage 2: In Progress (On-site Investigation & Remediation)
- *   Stage 3: Resolved (Action Complete & Case Closed)
+ * Shows the three feedback statuses using the saved status history.
+ * A status is only ticked when the history has a record of it, so a status
+ * the admin skipped is shown as skipped.
  *
  * Props:
- *   status     {string}  - 'pending' | 'in_progress' | 'resolved'
- *   createdAt  {string}  - Timestamp of submission
- *   updatedAt  {string}  - Timestamp of latest status change
+ *   status           {string}  - 'pending' | 'in_progress' | 'resolved'
+ *   createdAt        {string}  - When the feedback was submitted
+ *   statusHistories  {Array}   - Records with to_status and changed_at, oldest first
  */
-import { Check, Clock, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { Check, Minus } from 'lucide-react';
 import { formatDate } from '../../utils/dateUtils';
 
 const STAGES = [
   {
     key: 'pending',
-    stepNumber: 1,
     title: 'Pending Review',
-    description: 'Complaint registered and queued for liaison review',
+    description: 'Received and waiting for review',
+    dateLabel: 'Received',
   },
   {
     key: 'in_progress',
-    stepNumber: 2,
     title: 'In Progress',
-    description: 'Under contractor investigation & mitigation action',
+    description: 'The project team is working on it',
+    dateLabel: 'Started',
   },
   {
     key: 'resolved',
-    stepNumber: 3,
     title: 'Resolved',
-    description: 'Corrective action implemented and case concluded',
+    description: 'The project team has closed this case',
+    dateLabel: 'Resolved',
   },
 ];
 
-const ORDER = {
-  pending: 1,
-  in_progress: 2,
-  resolved: 3,
+const CARD_STYLES = {
+  current: 'bg-teal-50/50 border-teal-400 ring-2 ring-teal-400/20 shadow-sm',
+  done: 'bg-emerald-50/30 border-emerald-300',
+  skipped: 'bg-white border-dashed border-gray-300',
+  upcoming: 'bg-gray-50 border-gray-200',
 };
 
-export default function FeedbackTimeline({
-  status = 'pending',
-  createdAt,
-  updatedAt,
-  statusHistories = [],
-}) {
-  const currentStep = ORDER[status] || 1;
+const MARKER_STYLES = {
+  current: 'bg-teal-600 text-white font-extrabold shadow-sm',
+  done: 'bg-emerald-600 text-white',
+  skipped: 'bg-gray-200 text-gray-600',
+  upcoming: 'bg-gray-200 text-gray-600',
+};
 
-  const getStageTimestamp = (stageKey) => {
-    if (Array.isArray(statusHistories) && statusHistories.length > 0) {
-      const matches = statusHistories.filter((h) => h.to_status === stageKey);
-      if (matches.length > 0) {
-        return matches[matches.length - 1].changed_at;
-      }
-    }
-    if (stageKey === 'pending' && createdAt) return createdAt;
-    if (stageKey === status && status !== 'pending' && updatedAt) return updatedAt;
-    return null;
-  };
+function describeStage(stage, index, currentIndex, createdAt, statusHistories) {
+  const records = statusHistories.filter((record) => record.to_status === stage.key);
+  const lastDate = records[records.length - 1]?.changed_at;
+
+  if (index > currentIndex) {
+    // The admin moved the feedback back to an earlier status
+    const note = lastDate ? `Reopened. Last ${stage.title.toLowerCase()}: ${formatDate(lastDate)}` : 'Not started';
+    return { state: 'upcoming', note };
+  }
+
+  if (stage.key === 'pending') {
+    const returned = index === currentIndex && records.length > 1;
+    return {
+      state: index === currentIndex ? 'current' : 'done',
+      note: returned ? `Returned to pending: ${formatDate(lastDate)}` : `Received: ${formatDate(createdAt)}`,
+    };
+  }
+
+  if (index === currentIndex) {
+    return { state: 'current', note: lastDate ? `${stage.dateLabel}: ${formatDate(lastDate)}` : 'Date not recorded' };
+  }
+
+  return lastDate
+    ? { state: 'done', note: `${stage.dateLabel}: ${formatDate(lastDate)}` }
+    : { state: 'skipped', note: 'Skipped' };
+}
+
+export default function FeedbackTimeline({ status = 'pending', createdAt, statusHistories = [] }) {
+  const currentIndex = Math.max(0, STAGES.findIndex((stage) => stage.key === status));
 
   return (
     <div className="py-4">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative">
-        {STAGES.map((stage) => {
-          const isCompleted = currentStep > stage.stepNumber;
-          const isCurrent   = currentStep === stage.stepNumber;
-          const isUpcoming  = currentStep < stage.stepNumber;
-          const stageTime   = getStageTimestamp(stage.key);
+      <ol className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {STAGES.map((stage, index) => {
+          const { state, note } = describeStage(stage, index, currentIndex, createdAt, statusHistories);
 
           return (
-            <div
+            <li
               key={stage.key}
-              className={`rounded-2xl p-4 border transition-all ${
-                isCurrent
-                  ? 'bg-teal-50/50 border-teal-400 ring-2 ring-teal-400/20 shadow-sm'
-                  : isCompleted
-                  ? 'bg-emerald-50/30 border-emerald-300'
-                  : 'bg-gray-50 border-gray-200 opacity-60'
-              }`}
+              data-state={state}
+              aria-current={state === 'current' ? 'step' : undefined}
+              className={`rounded-2xl p-4 border ${CARD_STYLES[state]}`}
             >
               <div className="flex items-center gap-3 mb-2">
                 <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${
-                    isCompleted
-                      ? 'bg-emerald-500 text-white'
-                      : isCurrent
-                      ? 'bg-teal-600 text-white font-extrabold shadow-sm'
-                      : 'bg-gray-200 text-gray-500'
-                  }`}
+                  className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${MARKER_STYLES[state]}`}
                 >
-                  {isCompleted ? <Check size={14} /> : stage.stepNumber}
+                  {state === 'done' && <Check size={14} aria-label="Done" />}
+                  {state === 'skipped' && <Minus size={14} aria-hidden="true" />}
+                  {(state === 'current' || state === 'upcoming') && index + 1}
                 </div>
 
                 <div>
-                  <h4 className="text-sm font-bold text-gray-900 leading-tight">
-                    {stage.title}
-                  </h4>
-                  {isCurrent && (
-                    <span className="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-100 px-1.5 py-0.5 rounded">
-                      Current Stage
-                    </span>
+                  <h4 className="text-sm font-bold text-gray-900 leading-tight">{stage.title}</h4>
+                  {state === 'current' && (
+                    <span className="text-xs font-semibold text-teal-800">Current status</span>
                   )}
                 </div>
               </div>
 
-              <p className="text-xs text-gray-600 leading-relaxed mb-2">
-                {stage.description}
-              </p>
+              {state !== 'skipped' && (
+                <p className="text-xs text-gray-600 leading-relaxed mb-2">{stage.description}</p>
+              )}
 
-              {/* Timestamp cues */}
-              <div className="text-xs text-gray-600 pt-2 border-t border-gray-100">
-                {stage.key === 'pending' && stageTime && (
-                  <span>Logged: {formatDate(stageTime)}</span>
-                )}
-                {stage.key !== 'pending' && stageTime && !isUpcoming && (
-                  <span>
-                    {stage.key === 'resolved' ? 'Resolved' : 'Updated'}: {formatDate(stageTime)}
-                  </span>
-                )}
-                {isUpcoming && <span>Pending previous steps</span>}
-              </div>
-            </div>
+              <p className="text-xs text-gray-600 pt-2 border-t border-gray-100">{note}</p>
+            </li>
           );
         })}
-      </div>
+      </ol>
     </div>
   );
 }

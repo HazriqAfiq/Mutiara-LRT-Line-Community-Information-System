@@ -5,7 +5,7 @@
  * User complaint history and tracking list.
  * Features:
  *   - Fetches feedback scoped strictly to the logged-in user via feedbackService.getMyFeedback()
- *   - Real-time search by Reference Number, Title, Location
+ *   - Real-time search by reference number, title, location, category and business name
  *   - Status filter (Pending, In Progress, Resolved)
  *   - Responsive presentation: clean desktop table + mobile card stack
  *   - Empty state when no feedback is found or filters yield zero results
@@ -14,14 +14,10 @@ import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   PlusCircle,
-  Search,
-  Filter,
   RefreshCw,
-  ArrowRight,
   MapPin,
   Calendar,
   Tag,
-  AlertCircle,
   Eye,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -96,9 +92,8 @@ export default function MyFeedbackPage() {
       const q = search.trim().toLowerCase();
       result = result.filter(
         (f) =>
-          f.reference_number?.toLowerCase().includes(q) ||
-          f.title?.toLowerCase().includes(q) ||
-          f.location?.toLowerCase().includes(q)
+          [f.reference_number, f.title, f.location, f.complaintCategory, f.category, f.businessName, f.disruptionType]
+            .some((value) => value?.toLowerCase().includes(q))
       );
     }
 
@@ -121,7 +116,7 @@ export default function MyFeedbackPage() {
     <div className="min-h-screen pb-16">
       <PageHeader
         title="My Feedback History"
-        subtitle="Review your submitted construction complaints, view progress status, and read official contractor responses."
+        subtitle="Check the status of your complaints and business reports and read official replies."
       >
         <Link
           to="/feedback/new"
@@ -140,7 +135,7 @@ export default function MyFeedbackPage() {
               <SearchBar
                 value={search}
                 onChange={setSearch}
-                placeholder="Search by reference number (e.g. FB-0001), title, or location..."
+                placeholder="Search by reference, title, location, category or business name"
                 id="my-feedback-search"
               />
             </div>
@@ -182,7 +177,7 @@ export default function MyFeedbackPage() {
             <div className="flex items-center justify-between text-xs text-gray-500 mt-3 pt-3 border-t border-gray-100">
               <span>
                 Showing <strong>{filteredFeedback.length}</strong> of{' '}
-                <strong>{allFeedback.length}</strong> complaints
+                <strong>{allFeedback.length}</strong> submissions
                 {hasActiveFilters && ' (filtered)'}
               </span>
 
@@ -213,10 +208,10 @@ export default function MyFeedbackPage() {
         ) : filteredFeedback.length === 0 ? (
           <div className="card p-8 bg-white border border-gray-100">
             <EmptyState
-              title={hasActiveFilters ? 'No matching complaints found' : 'No feedback submitted yet'}
+              title={hasActiveFilters ? 'No matching feedback found' : 'No feedback submitted yet'}
               message={
                 hasActiveFilters
-                  ? "We couldn't find any complaints matching your active search filters. Try clearing or relaxing your filter."
+                  ? "Nothing matches your search and status. Clear the filters to see everything."
                   : "You haven't submitted any feedback tickets yet. Have a concern regarding nearby works or traffic detours?"
               }
               action={
@@ -244,7 +239,7 @@ export default function MyFeedbackPage() {
                   >
                     <tr>
                       <th className="px-6 py-4 font-bold">Ref No.</th>
-                      <th className="px-6 py-4 font-bold">Complaint Title</th>
+                      <th className="px-6 py-4 font-bold">Title</th>
                       <th className="px-6 py-4 font-bold">Category</th>
                       <th className="px-6 py-4 font-bold">Location</th>
                       <th className="px-6 py-4 font-bold">Submitted Date</th>

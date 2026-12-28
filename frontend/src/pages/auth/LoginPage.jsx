@@ -22,6 +22,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import AuthLayout from '../../components/auth/AuthLayout';
 import PenangLRTLogo from '../../components/common/PenangLRTLogo';
+import { hasFeedbackDraft } from '../../utils/feedbackDraft';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -31,6 +32,7 @@ export default function LoginPage() {
   // Success message passed from registration
   const successMessage = location.state?.registeredMessage || null;
   const returnPath     = location.state?.from?.pathname || null;
+  const [formWasSaved] = useState(() => returnPath === '/feedback/new' && hasFeedbackDraft());
 
   const [formData, setFormData] = useState({
     email: location.state?.prefillEmail || '',
@@ -111,6 +113,14 @@ export default function LoginPage() {
         <div className="mb-2.5 p-2 rounded-lg bg-emerald-50 border border-emerald-200 flex items-start gap-2 text-xs text-emerald-800">
           <CheckCircle2 size={15} className="text-emerald-600 mt-0.5 flex-shrink-0" />
           <span>{successMessage}</span>
+        </div>
+      )}
+
+      {/* The session ended while the user was sending feedback */}
+      {formWasSaved && (
+        <div role="status" className="mb-2.5 p-2 rounded-lg bg-blue-50 border border-blue-200 flex items-start gap-2 text-xs text-blue-900">
+          <AlertCircle size={15} className="text-blue-700 mt-0.5 flex-shrink-0" />
+          <span>Your session ended before the feedback was sent. Sign in again to continue. Your text is saved.</span>
         </div>
       )}
 

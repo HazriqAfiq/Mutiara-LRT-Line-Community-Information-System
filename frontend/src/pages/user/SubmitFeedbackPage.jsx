@@ -12,6 +12,7 @@
  *   - Validates all fields inline
  *   - Generates unique sequential reference number (FB-XXXX)
  *   - On success: navigates to /my-feedback/:id with success notification
+ *   - Keeps the text when the session ends or the request fails (see utils/feedbackDraft.js)
  */
 import { useState, useRef } from 'react';
 import { flushSync } from 'react-dom';
@@ -21,16 +22,11 @@ import {
   UploadCloud,
   X,
   AlertCircle,
-  CheckCircle2,
-  Image as ImageIcon,
-  HelpCircle,
   MapPin,
-  Tag,
   FileText,
   Info,
   Building2,
   ChevronDown,
-  Home,
   Store,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -38,6 +34,7 @@ import {
   reportBusinessDisruption,
   reportComplaint,
 } from '../../services/feedbackService';
+import { saveFeedbackDraft, loadFeedbackDraft, clearFeedbackDraft } from '../../utils/feedbackDraft';
 import PageHeader from '../../components/common/PageHeader';
 
 const COMPLAINT_CATEGORIES = [
@@ -105,22 +102,47 @@ function focusFirstError(fieldErrors) {
   element.focus({ preventScroll: true });
 }
 
+const EMPTY_FORM = {
+  title: '',
+  complaintCategory: '',
+  businessName: '',
+  disruptionType: '',
+  location: '',
+  description: '',
+};
+
+function newSubmissionId() {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+function getErrorMessage(err) {
+  if (!err.response) {
+    return 'We could not confirm that your feedback was saved. Check your connection and press Submit again. It will not be saved twice.';
+  }
+  if (err.response.status >= 500) {
+    return 'Something went wrong on our side. Your form is still here, so please try again in a moment.';
+  }
+  return err.userMessage || err.response.data?.message || 'Failed to submit feedback. Please try again.';
+}
+
 export default function SubmitFeedbackPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const isBusinessOwner = user?.communityType === 'Business Owner';
 
-  // Mode: 'complaint' (ConstructionComplaint) or 'business' (BusinessFeedback)
-  const [feedbackType, setFeedbackType] = useState('complaint');
+  // Text from an earlier try, for example when the session ended
+  const [draft] = useState(() => loadFeedbackDraft(user?.id));
+  const [showDraftNotice, setShowDraftNotice] = useState(Boolean(draft));
 
-  const [formData, setFormData] = useState({
-    title: '',
-    complaintCategory: '',
-    businessName: '',
-    disruptionType: '',
-    location: '',
-    description: '',
-  });
+  // Mode: 'complaint' (ConstructionComplaint) or 'business' (BusinessFeedback)
+  const [feedbackType, setFeedbackType] = useState(
+    draft?.feedbackType === 'business' && isBusinessOwner ? 'business' : 'complaint'
+  );
+
+  const [formData, setFormData] = useState({ ...EMPTY_FORM, ...draft?.formData });
+
+  // The same content keeps the same id, so the API can tell a retry from a new report
+  const attempt = useRef(draft?.attempt || null);
 
   const [imageFile, setImageFile]     = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
@@ -128,6 +150,7 @@ export default function SubmitFeedbackPage() {
   const [submitting, setSubmitting]   = useState(false);
   const [generalError, setGeneralError] = useState(null);
   const generalErrorRef = useRef(null);
+  const sending = useRef(false); // Changes at once, unlike state, so fast clicks send one request
 
   // Handle image upload and validation (SupportingPhoto.uploadPhoto)
   const handleImageChange = (e) => {
@@ -170,6 +193,18 @@ export default function SubmitFeedbackPage() {
     setImageFile(null);
     setImagePreview(null);
     setErrors((prev) => ({ ...prev, image: null }));
+  };
+
+  const clearForm = () => {
+    clearFeedbackDraft();
+    attempt.current = null;
+    setShowDraftNotice(false);
+    setFeedbackType('complaint');
+    setFormData(EMPTY_FORM);
+    setGeneralError(null);
+    removeImage();
+    setErrors({});
+    document.getElementById('fb-type')?.focus();
   };
 
   const validate = () => {
@@ -216,10 +251,32 @@ export default function SubmitFeedbackPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (sending.current) return;
     setGeneralError(null);
 
     if (!validate()) return;
 
+    const content = JSON.stringify([
+      feedbackType,
+      formData,
+      imageFile && [imageFile.name, imageFile.size, imageFile.lastModified],
+    ]);
+    if (attempt.current?.content !== content) {
+      attempt.current = { id: newSubmissionId(), content };
+    }
+    const submissionId = attempt.current.id;
+
+    // Saved before sending, because an ended session closes this page straight away
+    const unsent = {
+      userId: user.id,
+      feedbackType,
+      formData,
+      hadPhoto: Boolean(imageFile),
+      attempt: attempt.current,
+    };
+    saveFeedbackDraft(unsent);
+
+    sending.current = true;
     setSubmitting(true);
     try {
       let response;
@@ -233,6 +290,8 @@ export default function SubmitFeedbackPage() {
           location: formData.location,
           description: formData.description,
           attachment: imageFile || null,
+          submissionId,
+          accountId: user.id,
         });
       } else {
         // Calls UML specialized method: ConstructionComplaint.reportComplaint()
@@ -242,10 +301,13 @@ export default function SubmitFeedbackPage() {
           location: formData.location,
           description: formData.description,
           attachment: imageFile || null,
+          submissionId,
+          accountId: user.id,
         });
       }
 
       const newFeedback = response.data;
+      clearFeedbackDraft();
 
       // Navigate to feedback details page with success alert state
       navigate(`/my-feedback/${newFeedback.id}`, {
@@ -257,6 +319,7 @@ export default function SubmitFeedbackPage() {
       });
     } catch (err) {
       console.error('Submission failed:', err);
+      if (!err.response) saveFeedbackDraft({ ...unsent, unconfirmed: true });
       const { attachment, ...fieldErrors } = err.response?.data?.errors || {};
       const serverErrors = Object.fromEntries(
         Object.entries(fieldErrors).map(([field, messages]) => [field, messages[0]])
@@ -264,15 +327,14 @@ export default function SubmitFeedbackPage() {
       if (attachment) serverErrors.image = attachment[0];
       setErrors((prev) => ({ ...prev, ...serverErrors }));
       focusFirstError(serverErrors);
-      flushSync(() =>
-        setGeneralError(err.userMessage || err.response?.data?.message || 'Failed to submit feedback. Please try again.')
-      );
+      flushSync(() => setGeneralError(getErrorMessage(err)));
       // Pressing Enter in a field near the top also submits, so bring the message into view.
       // Errors for a specific field have already moved the user to that field.
       if (Object.keys(serverErrors).length === 0) {
         generalErrorRef.current?.scrollIntoView({ block: 'center' });
       }
     } finally {
+      sending.current = false;
       setSubmitting(false);
     }
   };
@@ -301,6 +363,24 @@ export default function SubmitFeedbackPage() {
               </p>
             </div>
           </div>
+
+          {showDraftNotice && (
+            <div
+              role="status"
+              className="mb-6 p-4 rounded-md border border-blue-200 bg-blue-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm text-blue-900"
+            >
+              <p>
+                Your earlier text is back.{' '}
+                {draft.unconfirmed
+                  ? 'We could not confirm that it was sent, so check My Feedback first.'
+                  : 'It has not been sent yet.'}
+                {draft.hadPhoto && ' Please choose your photo again.'}
+              </p>
+              <button type="button" onClick={clearForm} className="btn btn-outline btn-sm flex-shrink-0">
+                Clear form
+              </button>
+            </div>
+          )}
 
           {/* Feedback Type Dropdown Selector */}
           <div className="mb-6">
@@ -512,7 +592,7 @@ export default function SubmitFeedbackPage() {
                 <input
                   id="fb-location"
                   aria-invalid={Boolean(errors.location)}
-                  aria-describedby={errors.location ? 'fb-location-error' : undefined}
+                  aria-describedby={errors.location ? 'fb-location-error fb-location-help' : 'fb-location-help'}
                   type="text"
                   list="location-suggestions"
                   value={formData.location}
@@ -529,6 +609,9 @@ export default function SubmitFeedbackPage() {
                   ))}
                 </datalist>
               </div>
+              <p id="fb-location-help" className="mt-1 text-xs text-gray-600">
+                Give the road and a nearby building or station so the team can find the place.
+              </p>
               {errors.location && (
                 <p id="fb-location-error" className="mt-1 text-xs text-red-600 font-medium">{errors.location}</p>
               )}
@@ -626,7 +709,8 @@ export default function SubmitFeedbackPage() {
                     type="button"
                     onClick={removeImage}
                     className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition-colors"
-                    title="Remove image"
+                    aria-label="Remove photo"
+                    title="Remove photo"
                   >
                     <X size={18} />
                   </button>
@@ -651,7 +735,7 @@ export default function SubmitFeedbackPage() {
 
             {/* Action Buttons: stacked on small screens */}
             <div className="pt-4 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
-              <Link to="/my-feedback" className="btn btn-ghost text-xs text-gray-500 hover:text-gray-800">
+              <Link to="/my-feedback" onClick={clearFeedbackDraft} className="btn btn-ghost text-xs text-gray-500 hover:text-gray-800">
                 Cancel
               </Link>
 

@@ -66,6 +66,7 @@ export async function getFeedbackResponses(feedbackId) {
 /**
  * Submit a new feedback complaint or business disruption notice.
  * Uses multipart FormData when an image File is attached (browser sets boundary).
+ * The API saves one record for each submissionId, so trying again is safe.
  *
  * @param {object} data
  * @returns {Promise<{ data: object }>}
@@ -92,6 +93,8 @@ export async function createFeedback(data) {
       formData.append('complaintCategory', data.complaintCategory || data.category || 'Construction Noise');
     }
 
+    if (data.submissionId) formData.append('submissionId', data.submissionId);
+    if (data.accountId) formData.append('accountId', data.accountId);
     formData.append('attachment', data.attachment);
 
     const response = await api.post('/feedback', formData);
@@ -103,6 +106,8 @@ export async function createFeedback(data) {
     title: (data.title || '').trim(),
     location: (data.location || '').trim(),
     description: (data.description || '').trim(),
+    ...(data.submissionId ? { submissionId: data.submissionId } : {}),
+    ...(data.accountId ? { accountId: data.accountId } : {}),
     ...(isBusiness
       ? {
           category: data.category || 'Business Access',

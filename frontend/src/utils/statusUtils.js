@@ -69,3 +69,14 @@ export function getStatusInfo(status, type) {
   const map = maps[type] || {};
   return map[status] || { label: status ?? 'Unknown', badgeClass: 'badge-draft' };
 }
+
+/**
+ * When the feedback status last changed. This is not updated_at, because an admin reply
+ * also changes updated_at.
+ *
+ * @param {{ created_at: string, status_histories?: Array<{ changed_at: string }> }} feedback
+ */
+export function getStatusChangedAt(feedback) {
+  const histories = feedback.status_histories || [];
+  return histories[histories.length - 1]?.changed_at || feedback.created_at;
+}

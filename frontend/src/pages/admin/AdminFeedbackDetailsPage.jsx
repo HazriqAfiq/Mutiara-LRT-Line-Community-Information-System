@@ -382,10 +382,11 @@ export default function AdminFeedbackDetailsPage() {
                       e.target.style.display = 'none';
                     }}
                   />
+                  {/* No noreferrer here: the API needs the page address to accept the login cookie */}
                   <a
                     href={feedback.attachment_url}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener"
                     className="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-black/70 text-white text-xs font-medium flex items-center gap-1 hover:bg-black transition-colors"
                   >
                     <ExternalLink size={11} /> Open Full Size
@@ -403,7 +404,6 @@ export default function AdminFeedbackDetailsPage() {
             <FeedbackTimeline
               status={feedback.status}
               createdAt={feedback.created_at || feedback.submittedDate}
-              updatedAt={feedback.updated_at}
               statusHistories={feedback.status_histories}
             />
           </div>

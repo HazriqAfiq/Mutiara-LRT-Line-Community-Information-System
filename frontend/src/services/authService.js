@@ -74,15 +74,15 @@ export async function fetchCurrentUser() {
 
 /**
  * Update the profile information for the currently authenticated user.
+ * Only an admin can change the account type.
  *
- * @param {{ name: string, phone?: string, communityType?: string }} profileData
+ * @param {{ name: string, phone?: string }} profileData
  * @returns {Promise<{ data: object }>}
  */
 export async function updateProfile(profileData) {
   const response = await api.put('/user/profile', {
     name: (profileData.name || '').trim(),
     phone: profileData.phone ? profileData.phone.trim() : null,
-    communityType: profileData.communityType || 'Resident',
   });
   return { data: response.data };
 }

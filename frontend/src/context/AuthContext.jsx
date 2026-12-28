@@ -13,6 +13,7 @@ import {
   logout as logoutService,
   fetchCurrentUser,
 } from '../services/authService';
+import { clearFeedbackDraft, loadFeedbackDraft } from '../utils/feedbackDraft';
 
 const AuthContext = createContext(null);
 
@@ -61,6 +62,14 @@ export function AuthProvider({ children }) {
    */
   const login = useCallback(async (credentials) => {
     const response = await loginService(credentials);
+    // Deletes a draft that belongs to another account
+    loadFeedbackDraft(response.data?.id);
+    try {
+      // Left behind by a sign out from a public page
+      sessionStorage.removeItem('mutiara_logging_out');
+    } catch {
+      // Ignore sessionStorage errors
+    }
     setUser(response.data);
     return response.data;
   }, []);
@@ -78,6 +87,7 @@ export function AuthProvider({ children }) {
    * Log out — clears state and invalidates backend session.
    */
   const logout = useCallback(async () => {
+    clearFeedbackDraft();
     try {
       sessionStorage.setItem('mutiara_logging_out', 'true');
     } catch {

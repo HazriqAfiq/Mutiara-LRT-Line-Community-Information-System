@@ -22,8 +22,6 @@ import {
   Tag,
   ShieldAlert,
   MessageSquare,
-  User,
-  Image as ImageIcon,
   CheckCircle2,
   ExternalLink,
   AlertCircle,
@@ -33,6 +31,7 @@ import {
 } from 'lucide-react';
 import { getFeedback } from '../../services/feedbackService';
 import { formatDate } from '../../utils/dateUtils';
+import { getStatusChangedAt } from '../../utils/statusUtils';
 import StatusBadge from '../../components/common/StatusBadge';
 import FeedbackTimeline from '../../components/common/FeedbackTimeline';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
@@ -51,6 +50,8 @@ export default function FeedbackDetailsPage() {
   const [feedback, setFeedback] = useState(null);
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState(null);
+  const [notFound, setNotFound] = useState(false);
+  const [attempt, setAttempt]   = useState(0); // Goes up to load again after an error
   const [accessDenied, setAccessDenied] = useState(false);
 
   useEffect(() => {
@@ -59,10 +60,12 @@ export default function FeedbackDetailsPage() {
     async function loadFeedbackDetails() {
       setLoading(true);
       setError(null);
+      setNotFound(false);
       setAccessDenied(false);
 
       if (!id || isNaN(Number(id))) {
-        setError('Invalid complaint identifier.');
+        setNotFound(true);
+        setError('Check the link or open the feedback from your list.');
         setLoading(false);
         return;
       }
@@ -78,10 +81,12 @@ export default function FeedbackDetailsPage() {
           setAccessDenied(true);
         } else if (isMounted) {
           console.error('Error loading feedback:', err);
+          const missing = err.response?.status === 404;
+          setNotFound(missing);
           setError(
-            err.response?.status === 404
-              ? 'Complaint ticket not found. It may have been archived or removed.'
-              : 'Failed to load complaint details. Please try again.'
+            missing
+              ? 'Check the link or open the feedback from your list.'
+              : 'There was a problem with the server or your connection. Please try again.'
           );
         }
       } finally {
@@ -96,7 +101,9 @@ export default function FeedbackDetailsPage() {
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, attempt]);
+
+  const isBusiness = feedback?.feedbackType === 'business';
 
   // Only once the saved ticket has loaded
   const showToast = toastOpen && !loading && !accessDenied && !error && Boolean(feedback);
@@ -112,7 +119,7 @@ export default function FeedbackDetailsPage() {
     <div className="min-h-screen pt-28 sm:pt-32 pb-16" style={{ backgroundColor: 'var(--color-bg)' }}>
       <SuccessToast
         isOpen={showToast}
-        title={feedback?.feedbackType === 'business' ? 'Business report submitted' : 'Complaint submitted'}
+        title={isBusiness ? 'Business report submitted' : 'Complaint submitted'}
         onClose={closeToast}
       >
         <p>
@@ -144,7 +151,7 @@ export default function FeedbackDetailsPage() {
         {/* Loading State */}
         {loading && (
           <div className="card p-16 flex justify-center bg-white border border-gray-100 shadow-sm rounded-2xl">
-            <LoadingSpinner message="Fetching complaint tracking status..." />
+            <LoadingSpinner message="Loading your feedback..." />
           </div>
         )}
 
@@ -174,12 +181,22 @@ export default function FeedbackDetailsPage() {
               <AlertCircle size={30} />
             </div>
             <h2 className="text-xl font-bold mb-2" style={{ color: 'var(--color-navy)' }}>
-              Complaint Not Found
+              {notFound ? 'Feedback not found' : 'Unable to load this feedback'}
             </h2>
             <p className="text-sm text-gray-600 mb-6">{error}</p>
-            <Link to="/my-feedback" className="btn btn-primary inline-flex items-center gap-2">
-              <ArrowLeft size={16} /> Return to My Feedback
-            </Link>
+            <div className="flex flex-wrap justify-center gap-3">
+              {!notFound && (
+                <button type="button" onClick={() => setAttempt((count) => count + 1)} className="btn btn-primary">
+                  Try Again
+                </button>
+              )}
+              <Link
+                to="/my-feedback"
+                className={`btn ${notFound ? 'btn-primary' : 'btn-outline'} inline-flex items-center gap-2`}
+              >
+                <ArrowLeft size={16} /> Return to My Feedback
+              </Link>
+            </div>
           </div>
         )}
 
@@ -208,7 +225,7 @@ export default function FeedbackDetailsPage() {
                       <Tag size={12} /> {feedback.complaintCategory || feedback.category}
                     </span>
                     <span className="text-gray-300">•</span>
-                    {feedback.feedbackType === 'business' || feedback.businessName ? (
+                    {isBusiness ? (
                       <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-blue-700">
                         <Store size={12} /> Business Disruption
                       </span>
@@ -230,10 +247,10 @@ export default function FeedbackDetailsPage() {
                 </h1>
 
                 {/* Business Information Card if BusinessFeedback */}
-                {(feedback.feedbackType === 'business' || feedback.businessName) && (
+                {isBusiness && (
                   <div className="mb-4 p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div>
-                      <span className="text-xs uppercase font-bold text-blue-600 block">Affected Business Entity:</span>
+                      <span className="text-xs uppercase font-bold text-blue-600 block">Affected business</span>
                       <span className="font-bold text-sm text-blue-900">{feedback.businessName}</span>
                     </div>
                     {feedback.disruptionType && (
@@ -266,7 +283,7 @@ export default function FeedbackDetailsPage() {
                     <Clock size={16} className="text-teal-600 mt-0.5 flex-shrink-0" />
                     <div>
                       <p className="font-semibold text-gray-800">Last Status Update</p>
-                      <p>{formatDate(feedback.updated_at || feedback.created_at)}</p>
+                      <p>{formatDate(getStatusChangedAt(feedback))}</p>
                     </div>
                   </div>
                 </div>
@@ -277,7 +294,7 @@ export default function FeedbackDetailsPage() {
                 {/* Description */}
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600 mb-2">
-                    Detailed Complaint Description
+                    {isBusiness ? 'Report description' : 'Complaint description'}
                   </h3>
                   <div className="text-base text-gray-800 leading-relaxed space-y-3 bg-gray-50/70 p-5 rounded-xl border border-gray-100">
                     {feedback.description
@@ -293,15 +310,25 @@ export default function FeedbackDetailsPage() {
                 {feedback.attachment_url && (
                   <div>
                     <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600 mb-2">
-                      Attached Photographic Evidence
+                      Supporting photo
                     </h3>
-                    <div className="inline-block p-2 bg-gray-50 rounded-lg border border-gray-200">
+                    {/* No noreferrer here: the API needs the page address to accept the login cookie */}
+                    <a
+                      href={feedback.attachment_url}
+                      target="_blank"
+                      rel="noopener"
+                      className="inline-block p-2 bg-gray-50 rounded-lg border border-gray-200 hover:border-teal-500 transition-colors"
+                    >
                       <img
                         src={feedback.attachment_url}
-                        alt="Supporting evidence"
+                        alt={`Submitted with ${feedback.reference_number}`}
                         className="max-h-72 w-auto object-cover rounded-md shadow-xs"
                       />
-                    </div>
+                      <span className="mt-2 flex items-center gap-1 text-xs font-semibold text-teal-800">
+                        <ExternalLink size={12} aria-hidden="true" /> Open full size
+                        <span className="sr-only"> in a new tab</span>
+                      </span>
+                    </a>
                   </div>
                 )}
 
@@ -313,7 +340,6 @@ export default function FeedbackDetailsPage() {
                   <FeedbackTimeline
                     status={feedback.status}
                     createdAt={feedback.created_at}
-                    updatedAt={feedback.updated_at}
                     statusHistories={feedback.status_histories}
                   />
                 </div>
@@ -351,8 +377,7 @@ export default function FeedbackDetailsPage() {
                   <Clock size={28} className="mx-auto text-gray-400 mb-2" />
                   <p className="text-sm font-semibold text-gray-700">No response has been provided yet.</p>
                   <p className="text-xs text-gray-600 mt-1 max-w-sm mx-auto">
-                    Your complaint has been submitted and will be reviewed during standard operating hours.
-                    Responses will appear here as the liaison team inspects the site.
+                    Replies from the project team will appear here.
                   </p>
                 </div>
               ) : (
