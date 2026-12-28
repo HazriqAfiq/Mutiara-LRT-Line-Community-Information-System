@@ -11,14 +11,13 @@ class UpdateProfileRequest extends FormRequest
         return (bool) $this->user();
     }
 
+    /** The account type is not here on purpose: it decides who may send business reports. */
     public function rules(): array
     {
         return [
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'phone' => ['nullable', 'string', 'max:40'],
             'address' => ['nullable', 'string', 'max:500'],
-            'communityType' => ['nullable', 'in:Resident,Pedestrian,Commuter,Business Owner'],
-            'community_type' => ['nullable', 'in:Resident,Pedestrian,Commuter,Business Owner'],
         ];
     }
 }

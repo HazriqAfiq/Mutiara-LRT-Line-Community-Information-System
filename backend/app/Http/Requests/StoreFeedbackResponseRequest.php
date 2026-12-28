@@ -14,7 +14,7 @@ class StoreFeedbackResponseRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'message' => ['required', 'string', 'min:1'],
+            'message' => ['required', 'string', 'min:1', 'max:5000'],
             'actionTaken' => ['nullable', 'string', 'max:1000'],
             'action_taken' => ['nullable', 'string', 'max:1000'],
             'status' => ['nullable', 'in:pending,in_progress,resolved'],

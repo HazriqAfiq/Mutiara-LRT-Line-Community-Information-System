@@ -37,7 +37,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'userStats']);
     Route::get('/my-feedback', [FeedbackController::class, 'myFeedback']);
     Route::get('/feedback', [FeedbackController::class, 'index']);
-    Route::post('/feedback', [FeedbackController::class, 'store']);
+    Route::post('/feedback', [FeedbackController::class, 'store'])->middleware('throttle:feedback');
     Route::get('/feedback/{id}', [FeedbackController::class, 'show']);
     Route::get('/feedback/{id}/responses', [FeedbackController::class, 'responses']);
     Route::get('/supporting-photos/{photoId}', [FeedbackController::class, 'servePhoto']);

@@ -15,6 +15,7 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -27,6 +28,15 @@ class FeedbackController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:150'],
+            'category' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:pending,in_progress,resolved'],
+            'location' => ['nullable', 'string', 'max:255'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+
         $user = $request->user();
         $baseQuery = Feedback::with(['user.roleRecord', 'photos']);
 
@@ -102,6 +112,11 @@ class FeedbackController extends Controller
 
     public function myFeedback(Request $request): JsonResponse
     {
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:150'],
+            'status' => ['nullable', 'in:pending,in_progress,resolved'],
+        ]);
+
         $query = Feedback::with(['photos', 'statusHistories'])
             ->where('user_id', $request->user()->id);
 
@@ -136,6 +151,34 @@ class FeedbackController extends Controller
     }
 
     public function store(StoreFeedbackRequest $request): JsonResponse
+    {
+        $submissionId = $request->validated('submissionId');
+
+        if (! $submissionId) {
+            return $this->saveFeedback($request);
+        }
+
+        // The form sends the same id when the user tries again after a lost connection,
+        // so a report that was already saved is returned instead of saved twice.
+        $key = "feedback-submission:{$request->user()->id}:{$submissionId}";
+
+        return Cache::lock("{$key}:lock", 60)->block(15, function () use ($request, $key) {
+            $saved = $request->user()->feedback()->find(Cache::get($key));
+
+            if ($saved) {
+                return response()->json(new FeedbackResource(
+                    $saved->load(['user.roleRecord', 'photos', 'responses', 'statusHistories'])
+                ));
+            }
+
+            $response = $this->saveFeedback($request);
+            Cache::put($key, $response->getData()->id, now()->addDay());
+
+            return $response;
+        });
+    }
+
+    private function saveFeedback(StoreFeedbackRequest $request): JsonResponse
     {
         $validated = $request->validated();
         $user = $request->user();
@@ -342,8 +385,8 @@ class FeedbackController extends Controller
         }
 
         $validated = $request->validate([
-            'message' => ['nullable', 'string'],
-            'responseMessage' => ['nullable', 'string'],
+            'message' => ['nullable', 'string', 'max:5000'],
+            'responseMessage' => ['nullable', 'string', 'max:5000'],
             'actionTaken' => ['nullable', 'string', 'max:1000'],
             'action_taken' => ['nullable', 'string', 'max:1000'],
         ]);
@@ -382,7 +425,8 @@ class FeedbackController extends Controller
 
         return response()->file($fullPath, [
             'Content-Type' => $photo->mime_type,
-            'Cache-Control' => 'private, max-age=300',
+            // Another account on the same browser must not get this photo from the cache.
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 }

@@ -89,17 +89,12 @@ class AuthController extends Controller
         $user = $request->user();
         $validated = $request->validated();
 
-        $communityType = $validated['communityType']
-            ?? $validated['community_type']
-            ?? $user->community_type;
-
         $user->update([
             'name' => trim($validated['name']),
             'phone' => isset($validated['phone']) && trim((string) $validated['phone']) !== ''
                 ? trim((string) $validated['phone'])
                 : null,
             'address' => array_key_exists('address', $validated) ? $validated['address'] : $user->address,
-            'community_type' => $communityType,
         ]);
 
         return response()->json(new UserResource($user->fresh('roleRecord')));

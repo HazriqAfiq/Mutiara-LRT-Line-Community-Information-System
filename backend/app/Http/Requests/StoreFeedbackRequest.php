@@ -11,6 +11,12 @@ class StoreFeedbackRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        // The account can change in another tab while the form is open. This only stops the
+        // request. The owner is always the signed-in user.
+        if ($this->filled('accountId') && $this->input('accountId') != $this->user()->id) {
+            abort(409, 'This browser is now signed in to another account. Sign in to your own account again before sending.');
+        }
+
         if ($this->user()->cannot('create', Feedback::class)) {
             throw new AuthorizationException('Administrator accounts cannot submit feedback.');
         }
@@ -45,6 +51,7 @@ class StoreFeedbackRequest extends FormRequest
             'disruption_type' => ['nullable', 'string', 'max:150'],
             'location' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'min:20', 'max:2000'],
+            'submissionId' => ['nullable', 'string', 'alpha_dash', 'max:64'],
             'attachment' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
     }
